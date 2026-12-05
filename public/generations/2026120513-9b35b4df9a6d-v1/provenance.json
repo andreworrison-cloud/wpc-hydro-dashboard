@@ -1,0 +1,1282 @@
+{
+  "schema": "gdi_dynamics_suite_v1",
+  "recipe": "rap_gdi_dynamics_v1",
+  "model": "rap",
+  "cycle": "2026-12-05T13:00:00+00:00",
+  "expires_at": "2026-12-05T19:00:00+00:00",
+  "built_at": "2026-12-05T13:53:18.320884+00:00",
+  "smoothing_sigma_km": 20.0,
+  "definitions": {
+    "mfc": {
+      "label": "Moisture convergence",
+      "unit": "g kg\u207b\u00b9 h\u207b\u00b9",
+      "layer": "950\u2013700 hPa \u00b7 above-ground segments",
+      "levels": [
+        -8,
+        -4,
+        -2,
+        -1,
+        1,
+        2,
+        4,
+        8
+      ],
+      "color": "#56f29a",
+      "negative_color": "#dcab82",
+      "kind": "contours"
+    },
+    "div": {
+      "label": "Upper divergence",
+      "unit": "10\u207b\u2075 s\u207b\u00b9",
+      "layer": "400\u2013200 hPa",
+      "levels": [
+        -12,
+        -8,
+        -4,
+        -2,
+        2,
+        4,
+        8,
+        12
+      ],
+      "color": "#ffe16b",
+      "negative_color": "#91b8ff",
+      "kind": "contours"
+    },
+    "rh": {
+      "label": "Upper humidity",
+      "unit": "%",
+      "layer": "400\u2013300 hPa",
+      "levels": [
+        30,
+        50,
+        70,
+        90
+      ],
+      "color": "#f4b5c8",
+      "kind": "contours"
+    },
+    "pw": {
+      "label": "Precipitable water",
+      "unit": "in",
+      "layer": "Total atmospheric column",
+      "levels": [
+        0.5,
+        1,
+        1.5,
+        2,
+        2.5,
+        3,
+        3.5
+      ],
+      "color": "#72e3ff",
+      "kind": "contours"
+    },
+    "low": {
+      "label": "Low-level flow",
+      "unit": "kt",
+      "layer": "1000\u2013850 hPa \u00b7 above-ground segments",
+      "color": "#f5f5ef",
+      "kind": "barbs"
+    },
+    "upper": {
+      "label": "Upper-level flow",
+      "unit": "kt",
+      "layer": "400\u2013200 hPa",
+      "color": "#a8c2ff",
+      "kind": "barbs"
+    }
+  },
+  "source_metadata": [
+    {
+      "model": "rap",
+      "recipe": "rap_gdi_dynamics_v1",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+      "wind_flags": {
+        "grid_relative": true,
+        "i_negative": false,
+        "j_positive": true
+      },
+      "dx_m": 13545.0,
+      "dy_m": 13545.0,
+      "radius_m": 6371229.0,
+      "projection": {
+        "lat_1": 25.0,
+        "lat_2": 25.0,
+        "lat_0": 25.0,
+        "lon_0": 265.0,
+        "radius": 6371229.0
+      },
+      "smoothing_sigma_km": 20.0,
+      "sources": [
+        {
+          "variable": "PRES",
+          "level": "surface",
+          "start": 10281666,
+          "end": 10331776,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "1e789896a8a2eeb411bf3f336b10e249a83596f718ce0cd9534dda74dd0115ea",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "1000 mb",
+          "start": 10111161,
+          "end": 10192766,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "88c894c5734a5981515f634e21ed8a04fdb314471ea12bcbc026a897f42c28e5",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "1000 mb",
+          "start": 10111161,
+          "end": 10192766,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "88c894c5734a5981515f634e21ed8a04fdb314471ea12bcbc026a897f42c28e5",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "950 mb",
+          "start": 9576460,
+          "end": 9658522,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "758baeec39e2eed49e4f712d6740f375885add452f350bf32f628ec8c0ab58f0",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "950 mb",
+          "start": 9576460,
+          "end": 9658522,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "758baeec39e2eed49e4f712d6740f375885add452f350bf32f628ec8c0ab58f0",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "900 mb",
+          "start": 9006939,
+          "end": 9089600,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "45ccc1fb017dbbfbca67e34cb3cb0246bd6bf54af1f027b767044c83d436ed70",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "900 mb",
+          "start": 9006939,
+          "end": 9089600,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "45ccc1fb017dbbfbca67e34cb3cb0246bd6bf54af1f027b767044c83d436ed70",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "850 mb",
+          "start": 8423752,
+          "end": 8507043,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "0f348a0b09764ad02f14d73687a637c06663b6797d3fdfe84cf9b8d7ee669df6",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "850 mb",
+          "start": 8423752,
+          "end": 8507043,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "0f348a0b09764ad02f14d73687a637c06663b6797d3fdfe84cf9b8d7ee669df6",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "700 mb",
+          "start": 6758586,
+          "end": 6837454,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "0233f9f261f5f656e2b283cecb7be59783676dc9607ca4b9055e6bb2b7625db0",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "700 mb",
+          "start": 6758586,
+          "end": 6837454,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "0233f9f261f5f656e2b283cecb7be59783676dc9607ca4b9055e6bb2b7625db0",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "400 mb",
+          "start": 3651365,
+          "end": 3728981,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "aa3afdff3afe32955b12f14184eaca74506a72bb3bee86c0fdf6da511ba77360",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "400 mb",
+          "start": 3651365,
+          "end": 3728981,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "aa3afdff3afe32955b12f14184eaca74506a72bb3bee86c0fdf6da511ba77360",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "300 mb",
+          "start": 2639510,
+          "end": 2717719,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "c16ff122a99354156b44b7e9402ddad7cc986f21ea9fe59ebfb70067ebee7865",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "300 mb",
+          "start": 2639510,
+          "end": 2717719,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "c16ff122a99354156b44b7e9402ddad7cc986f21ea9fe59ebfb70067ebee7865",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "UGRD",
+          "level": "200 mb",
+          "start": 1662056,
+          "end": 1733965,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 1,
+          "sha256": "5f21eec723cc1d4e7c581d471b6d554a39c02fe9491fc703f7343bc07ed46008",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "VGRD",
+          "level": "200 mb",
+          "start": 1662056,
+          "end": 1733965,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "submessage": 2,
+          "sha256": "5f21eec723cc1d4e7c581d471b6d554a39c02fe9491fc703f7343bc07ed46008",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "TMP",
+          "level": "950 mb",
+          "start": 9431022,
+          "end": 9469442,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "e1105ae3bd8a4538df0bef0bff79f57a435e7a18b3dd66762435370352b78b9d",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "RH",
+          "level": "950 mb",
+          "start": 9469443,
+          "end": 9537635,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "d1589cab5e8b3e1a8d156b78b6e8182e08ba25252954c3f2b82501bcf31a262e",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "TMP",
+          "level": "900 mb",
+          "start": 8851153,
+          "end": 8889982,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "724259f5d3f93773296ffa757d18fad51ea33570b5c51527e2b052e4ca977787",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "RH",
+          "level": "900 mb",
+          "start": 8889983,
+          "end": 8965390,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "3f4cd9fbe09f9dbfb51cfd2adfe16791cfeb940200020ac544a235700d9e2de8",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "TMP",
+          "level": "850 mb",
+          "start": 8269515,
+          "end": 8306749,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "1d4fa190a5ff780fae2ff0658e600ea3e85ae9c1f14c689304ca0edcaa239517",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "RH",
+          "level": "850 mb",
+          "start": 8306750,
+          "end": 8382585,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "e7a52ac3e4392ee42222c1eefdd8ddbc747ad64494180deaa0f36ec1e924c523",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "TMP",
+          "level": "700 mb",
+          "start": 6621508,
+          "end": 6654310,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "60754340e7625ec9a192939afd4658418e8850a3c25a88eee47f113bd814daed",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "RH",
+          "level": "700 mb",
+          "start": 6654311,
+          "end": 6719278,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "6dd7be343213c584ecb79ff2e2dc90c199b86e94a7fda7cb18fd6808a07e19ea",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "TMP",
+          "level": "400 mb",
+          "start": 3527883,
+          "end": 3557183,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "d48749f3944f9a08920d76228baef05dd6f66f7403c2e3f549505f9f76470cac",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "RH",
+          "level": "400 mb",
+          "start": 3557184,
+          "end": 3614301,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "ee9d3b4ed89e0624885c69d4543dd68f06bbe904c09b06a17673ec87d410fca3",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "TMP",
+          "level": "300 mb",
+          "start": 2519634,
+          "end": 2549073,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "15c31c7c4c0375ebb3be681081bbd10234720186d26a4cc5e0674ce99e3a0ed6",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "RH",
+          "level": "300 mb",
+          "start": 2549074,
+          "end": 2604117,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "5cae5ad5bfa9a8038d2e850c2f4c10ceb11b1e137aea9b3f1ee848679b6fa584",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        },
+        {
+          "variable": "PWAT",
+          "level": "entire atmosphere (considered as a single layer)",
+          "start": 11773254,
+          "end": 11831005,
+          "url": "https://noaa-rap-pds.s3.amazonaws.com/rap.20261205/rap.t13z.awp130pgrbf00.grib2",
+          "provider": "aws",
+          "forecast_hour": 0,
+          "sha256": "5e57f497bad74bda69784df1f923819a3cd66815750d7c2be1049383b8e40fb7",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": []
+        }
+      ],
+      "sha256": "965d666fda800bf2fb6c2b6b23637652e3ecba43548313345cf24f42f655b4c4",
+      "humidity_conversion": "RH to q using Bolton liquid-water saturation; mixing ratio r=q/(1-q) for moisture flux",
+      "moisture_convergence": "Pressure mean of levelwise -div(r*wind), complete above-ground segments 950/900/850/700 hPa, minimum 100 hPa depth",
+      "derivatives": "Earth-relative winds; actual native lat/lon Jacobian and spherical metric",
+      "filter": "Gaussian sigma 20 km in native projected coordinates; 80% finite support and valid center",
+      "ranges": {
+        "mfc": {
+          "min": -1.6056571006774902,
+          "max": 5.158849716186523,
+          "finite_cells": 72311
+        },
+        "div": {
+          "min": -8.058966636657715,
+          "max": 10.842772483825684,
+          "finite_cells": 86668
+        },
+        "rh": {
+          "min": 1.2914263010025024,
+          "max": 77.94731903076172,
+          "finite_cells": 86730
+        },
+        "pw": {
+          "min": 0.04325545206665993,
+          "max": 2.265439033508301,
+          "finite_cells": 86730
+        },
+        "mfc_depth_hpa": {
+          "min": 0.0,
+          "max": 250.0,
+          "finite_cells": 86788
+        },
+        "low_u": {
+          "min": -17.9089298248291,
+          "max": 44.378326416015625,
+          "finite_cells": 67061
+        },
+        "low_v": {
+          "min": -33.55373001098633,
+          "max": 40.96481704711914,
+          "finite_cells": 67061
+        },
+        "upper_u": {
+          "min": -17.82523536682129,
+          "max": 98.3761215209961,
+          "finite_cells": 86730
+        },
+        "upper_v": {
+          "min": -54.041114807128906,
+          "max": 61.52306365966797,
+          "finite_cells": 86730
+        }
+      }
+    },
+    {
+      "model": "rap",
+      "recipe": "rap_gdi_dynamics_v1",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+      "wind_flags": {
+        "grid_relative": true,
+        "i_negative": false,
+        "j_positive": true
+      },
+      "dx_m": 13545.0,
+      "dy_m": 13545.0,
+      "radius_m": 6371229.0,
+      "projection": {
+        "lat_1": 25.0,
+        "lat_2": 25.0,
+        "lat_0": 25.0,
+        "lon_0": 265.0,
+        "radius": 6371229.0
+      },
+      "smoothing_sigma_km": 20.0,
+      "sources": [
+        {
+          "variable": "PRES",
+          "level": "surface",
+          "start": 10369014,
+          "end": 10419047,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "6cd3a67ad98cf89b0996fc795ffdc0466ff376ba2df879cd282bd7092de50861",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "1000 mb",
+          "start": 10198164,
+          "end": 10280158,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "1be9695fea9af4d8d461f05abd2e19cde19be92701d49a1ce80036b5e26864df",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "1000 mb",
+          "start": 10198164,
+          "end": 10280158,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "1be9695fea9af4d8d461f05abd2e19cde19be92701d49a1ce80036b5e26864df",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "950 mb",
+          "start": 9659062,
+          "end": 9741328,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "ed95581ce5add0e9f3097133bd1b62cabcc10db382a7af4d87c3a19a363de71d",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "950 mb",
+          "start": 9659062,
+          "end": 9741328,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "ed95581ce5add0e9f3097133bd1b62cabcc10db382a7af4d87c3a19a363de71d",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "900 mb",
+          "start": 9085705,
+          "end": 9169956,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "2847e4ea3b77a5bd25bb7272f2723fe8cab5362ab4e202e772f6f3e5bb9861bd",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "900 mb",
+          "start": 9085705,
+          "end": 9169956,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "2847e4ea3b77a5bd25bb7272f2723fe8cab5362ab4e202e772f6f3e5bb9861bd",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "850 mb",
+          "start": 8501286,
+          "end": 8585976,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "69aa43354f163424c2d5dc7ecc3d4ebd18fb301666a7fd91b6094cd560fad940",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "850 mb",
+          "start": 8501286,
+          "end": 8585976,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "69aa43354f163424c2d5dc7ecc3d4ebd18fb301666a7fd91b6094cd560fad940",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "700 mb",
+          "start": 6819743,
+          "end": 6899775,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "5c862b896be25310fb340ab0d027ebda2e6267bb49a2735cddf3a82e84d27b27",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "700 mb",
+          "start": 6819743,
+          "end": 6899775,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "5c862b896be25310fb340ab0d027ebda2e6267bb49a2735cddf3a82e84d27b27",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "400 mb",
+          "start": 3703025,
+          "end": 3781569,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "50f113bc583681158976d3efddf91733fb0df0d464498ed8206850e805431e95",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "400 mb",
+          "start": 3703025,
+          "end": 3781569,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "50f113bc583681158976d3efddf91733fb0df0d464498ed8206850e805431e95",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "300 mb",
+          "start": 2668347,
+          "end": 2748541,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "b74c87e18e47bd329134acb905ff45bf0e28a34666d73ce2be56cc00129fbbc9",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "300 mb",
+          "start": 2668347,
+          "end": 2748541,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "b74c87e18e47bd329134acb905ff45bf0e28a34666d73ce2be56cc00129fbbc9",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "UGRD",
+          "level": "200 mb",
+          "start": 1667206,
+          "end": 1740193,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 1,
+          "sha256": "8bbcbd62a5291d78278097544e3c0678d4ce5f7b23bb94991c67123a3004a08f",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "VGRD",
+          "level": "200 mb",
+          "start": 1667206,
+          "end": 1740193,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "submessage": 2,
+          "sha256": "8bbcbd62a5291d78278097544e3c0678d4ce5f7b23bb94991c67123a3004a08f",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "TMP",
+          "level": "950 mb",
+          "start": 9513327,
+          "end": 9551433,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "6915bad6a43b31bc10acab3f659749bfa431aa6bf04675103b858088fa3d7d3e",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "RH",
+          "level": "950 mb",
+          "start": 9551434,
+          "end": 9619291,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "df05c85be1f1c5fe89e36b9fe0ca631db226f9e3fb5f7cac6078e0259989884b",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "TMP",
+          "level": "900 mb",
+          "start": 8930358,
+          "end": 8969153,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "341a2a33a6ac4bd03bb49fcae770b9ec5a97712fb79b1cd4e30015c1b1500760",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "RH",
+          "level": "900 mb",
+          "start": 8969154,
+          "end": 9043355,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "3e8f931f6461f79984473c09079a81d7a53d8f58b4e127a22c828febbe06dc46",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "TMP",
+          "level": "850 mb",
+          "start": 8346803,
+          "end": 8384238,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "a3bf53b5ea3c84a6459fed26eccd06d044ca66f325cf52ccfb84f280aaec1756",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "RH",
+          "level": "850 mb",
+          "start": 8384239,
+          "end": 8459068,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "7f2436c7bc16a0dc906f4500deba16b21fa855ecb0a0fbda686a59f6a19fe1a7",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "TMP",
+          "level": "700 mb",
+          "start": 6680736,
+          "end": 6713981,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "fbf3d1c29b9003b8d3416653db821fbb78ebf13918179e128d77288fa0d6a2e3",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "RH",
+          "level": "700 mb",
+          "start": 6713982,
+          "end": 6779686,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "d2a5e914b2b168c451abf2553c6c16f3f25ba0a4796afd70361c09291b57da27",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "TMP",
+          "level": "400 mb",
+          "start": 3575908,
+          "end": 3605574,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "d149e8a24a2ed29442244628b41b3bb0711d0a415e2907233b9724727953fb0c",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "RH",
+          "level": "400 mb",
+          "start": 3605575,
+          "end": 3665094,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "16ed5e2c14f154c358f6c598970479f99db7e36e9c2496adba359e51c6d06907",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "TMP",
+          "level": "300 mb",
+          "start": 2544106,
+          "end": 2573567,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "0785b9380ed2bde0218cc5c27164fe7d407a2d634462010344f37698c5e0481e",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "RH",
+          "level": "300 mb",
+          "start": 2573568,
+          "end": 2632139,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "8496ad4512521dcb4f05a20008328161965dc0aa36ddd196728100843c486f18",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        },
+        {
+          "variable": "PWAT",
+          "level": "entire atmosphere (considered as a single layer)",
+          "start": 11975265,
+          "end": 12030570,
+          "url": "https://nomads.ncep.noaa.gov/pub/data/nccf/com/rap/prod/rap.20261205/rap.t13z.awp130pgrbf03.grib2",
+          "provider": "nomads",
+          "forecast_hour": 3,
+          "sha256": "1b8e0bd4ad211d6a37841e5504b4c548e05ab9a3d76e2fb4f55d703552c61aec",
+          "grid_md5": "fc615cd1d9ac6ed1cd968930cf778378",
+          "cache_hit": false,
+          "fallback_reasons": [
+            {
+              "provider": "aws",
+              "error": "HTTP Error 404: Not Found"
+            }
+          ]
+        }
+      ],
+      "sha256": "3cc90b11ffe2df510c4be6cffe47a0a38726cb7236d77ee5b05beacf422f3b26",
+      "humidity_conversion": "RH to q using Bolton liquid-water saturation; mixing ratio r=q/(1-q) for moisture flux",
+      "moisture_convergence": "Pressure mean of levelwise -div(r*wind), complete above-ground segments 950/900/850/700 hPa, minimum 100 hPa depth",
+      "derivatives": "Earth-relative winds; actual native lat/lon Jacobian and spherical metric",
+      "filter": "Gaussian sigma 20 km in native projected coordinates; 80% finite support and valid center",
+      "ranges": {
+        "mfc": {
+          "min": -2.062300682067871,
+          "max": 5.398338794708252,
+          "finite_cells": 72414
+        },
+        "div": {
+          "min": -6.773284435272217,
+          "max": 9.192681312561035,
+          "finite_cells": 86668
+        },
+        "rh": {
+          "min": 1.4949809312820435,
+          "max": 85.46350860595703,
+          "finite_cells": 86730
+        },
+        "pw": {
+          "min": 0.043750301003456116,
+          "max": 2.1620290279388428,
+          "finite_cells": 86730
+        },
+        "mfc_depth_hpa": {
+          "min": 0.0,
+          "max": 250.0,
+          "finite_cells": 86788
+        },
+        "low_u": {
+          "min": -17.66141700744629,
+          "max": 46.55827713012695,
+          "finite_cells": 67089
+        },
+        "low_v": {
+          "min": -30.891414642333984,
+          "max": 39.649967193603516,
+          "finite_cells": 67089
+        },
+        "upper_u": {
+          "min": -18.68126106262207,
+          "max": 96.44189453125,
+          "finite_cells": 86730
+        },
+        "upper_v": {
+          "min": -44.97590637207031,
+          "max": 61.025779724121094,
+          "finite_cells": 86730
+        }
+      }
+    }
+  ],
+  "products": {
+    "mfc_0": {
+      "field": "mfc",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "valid_time": "2026-12-05T13:00:00+00:00"
+    },
+    "mfc_3": {
+      "field": "mfc",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "valid_time": "2026-12-05T16:00:00+00:00"
+    },
+    "div_0": {
+      "field": "div",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "valid_time": "2026-12-05T13:00:00+00:00"
+    },
+    "div_3": {
+      "field": "div",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "valid_time": "2026-12-05T16:00:00+00:00"
+    },
+    "rh_0": {
+      "field": "rh",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "valid_time": "2026-12-05T13:00:00+00:00"
+    },
+    "rh_3": {
+      "field": "rh",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "valid_time": "2026-12-05T16:00:00+00:00"
+    },
+    "pw_0": {
+      "field": "pw",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "valid_time": "2026-12-05T13:00:00+00:00"
+    },
+    "pw_3": {
+      "field": "pw",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "valid_time": "2026-12-05T16:00:00+00:00"
+    },
+    "low_0": {
+      "field": "low",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "valid_time": "2026-12-05T13:00:00+00:00"
+    },
+    "low_3": {
+      "field": "low",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "valid_time": "2026-12-05T16:00:00+00:00"
+    },
+    "upper_0": {
+      "field": "upper",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 0,
+      "valid_time": "2026-12-05T13:00:00+00:00"
+    },
+    "upper_3": {
+      "field": "upper",
+      "cycle": "2026-12-05T13:00:00+00:00",
+      "lead": 3,
+      "valid_time": "2026-12-05T16:00:00+00:00"
+    }
+  }
+}
