@@ -46,6 +46,9 @@ space.
 
 - HRRR maximum-ratio and median-ratio legends now describe their respective
   statistics correctly.
+- HRRR no longer preloads all 20 large images on startup. It prepares selected
+  overlays with at most two image loads at a time, preserving native resolution
+  and the previous visible package if a selected image cannot be loaded.
 - NWM transparency retains the user's chosen value across freshness checks,
   expiration, and recovery. Expired imagery remains hidden if its slider moves.
 - Lightning JSON requests have a 15-second deadline including body transfer;

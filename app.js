@@ -6059,14 +6059,33 @@ function preloadDashboardRaster(url) {
     });
 }
 
+async function preloadActiveHRRRRasters(metadata) {
+    const prepared = new Set();
+    while (true) {
+        const pending = HRRR_ALL_LAYER_CONFIGS.filter(config =>
+            map.hasLayer(config.layer) && !prepared.has(config.layer));
+        if (!pending.length) return;
+        // The producer validates the complete package. Decode only selected
+        // full-resolution overlays here, with at most two loads at a time.
+        for (let i = 0; i < pending.length; i += 2) {
+            const batch = pending.slice(i, i + 2).filter(config => map.hasLayer(config.layer));
+            await Promise.all(batch.map(async config => {
+                await preloadDashboardRaster(hrrrTLERasterUrl(config, metadata));
+                prepared.add(config.layer);
+            }));
+        }
+        // A newly selected overlay must also be ready before the visible swap.
+    }
+}
+
 async function fetchHRRRTLEMetadata({expectedCycle = null, expectedHRRRCycle = null} = {}) {
     const response = await fetch(`${HRRR_TLE_METADATA_URL}?t=${Date.now()}`, {cache: 'no-store'});
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const metadata = validateHRRRTLEMetadata(await response.json(), expectedCycle, expectedHRRRCycle);
     const urls = HRRR_ALL_LAYER_CONFIGS.map(config => hrrrTLERasterUrl(config, metadata));
 
-    // Preload the entire synchronized package before swapping any layer URL.
-    await Promise.all(urls.map(preloadDashboardRaster));
+    // Preserve visible imagery if any selected image fails to load.
+    await preloadActiveHRRRRasters(metadata);
 
     hrrrTLEMetadata = metadata;
     hrrrTLEReady = true;

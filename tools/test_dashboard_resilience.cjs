@@ -47,7 +47,9 @@ function hrrrContext() {
     const c = context();
     const diagnostic = {key: 'hrrr_max_ratio', label: 'HRRR maximum', legendType: 'ratio', layer: raster()};
     const tle = {key: 'median_ratio', label: 'HRRR median', legendType: 'ratio', layer: raster()};
+    const selected = new Set([diagnostic.layer, tle.layer]);
     Object.assign(c, {
+        selected, map: {hasLayer: layer => selected.has(layer)},
         diagnostic, tle, HRRR_DIAGNOSTIC_LAYER_CONFIGS: [diagnostic], HRRR_TLE_LAYER_CONFIGS: [tle],
         HRRR_ALL_LAYER_CONFIGS: [diagnostic, tle], hrrrTLEReady: true, hrrrTLEManifestCheckInFlight: false,
         hrrrTLEMetadata: {hrrr_diagnostic_valid_start_utc: iso(0), hrrr_diagnostic_valid_end_utc: iso(4),
@@ -59,10 +61,16 @@ function hrrrContext() {
     });
     c.load('hrrrGuidanceFreshness', 'applyHRRRFreshnessState', 'hrrrGuidanceStatusHTML',
         'formatHRRRDiagnosticTimeBox', 'formatHRRRTLETimeBox', 'hrrrTLELayerValidText',
-        'refreshHRRRTLEFromManifest', 'fetchHRRRTLEMetadata', 'buildHRRRTLELegendHTML');
+        'refreshHRRRTLEFromManifest', 'fetchHRRRTLEMetadata', 'preloadActiveHRRRRasters', 'buildHRRRTLELegendHTML');
     c.hrrrOpacityTargets = new Map(c.HRRR_ALL_LAYER_CONFIGS.map(config => [config.layer,
         c.createLightningOpacityTarget(config.layer, 1, () => c.hrrrTLEReady && c.hrrrGuidanceFreshness(config).available)]));
     return c;
+}
+function prepareHRRRRefresh(c) {
+    const next = {...c.hrrrTLEMetadata, generated_utc: iso(0.5), bounds: [[23, -125], [50, -66]]};
+    Object.assign(c, {HRRR_TLE_METADATA_URL: 'hrrr.json', fetch: async () => ({ok: true, json: async () => next}),
+        validateHRRRTLEMetadata: m => m, hrrrTLERasterUrl: config => config.key + '.png'});
+    return next;
 }
 let count = 0;
 async function check(name, run) { await run(); count++; console.log('PASS ' + name); }
@@ -148,6 +156,49 @@ async function check(name, run) { await run(); count++; console.log('PASS ' + na
             validateHRRRTLEMetadata: m => m, hrrrTLERasterUrl: config => config.key + '.png', preloadDashboardRaster: async () => {}});
         assert.equal(await c.fetchHRRRTLEMetadata(), true);
         assert.equal(c.diagnostic.layer.options.opacity, 0.35); assert.equal(c.tle.layer.options.opacity, 0);
+    });
+    await check('no selected HRRR overlays means no background image preloads', async () => {
+        const c = hrrrContext(), next = prepareHRRRRefresh(c), loaded = [];
+        c.selected.clear(); c.preloadDashboardRaster = async url => { loaded.push(url); };
+        assert.equal(await c.fetchHRRRTLEMetadata(), true);
+        assert.equal(loaded.length, 0); assert.equal(c.hrrrTLEMetadata, next);
+    });
+    await check('only the selected HRRR subset is preloaded at full native raster URLs', async () => {
+        const c = hrrrContext(), loaded = [];
+        prepareHRRRRefresh(c); c.selected.delete(c.tle.layer);
+        c.preloadDashboardRaster = async url => { loaded.push(url); };
+        assert.equal(await c.fetchHRRRTLEMetadata(), true);
+        assert.deepEqual(loaded, ['hrrr_max_ratio.png']);
+    });
+    await check('failed selected HRRR image preserves old visible URLs, metadata and opacity', async () => {
+        const c = hrrrContext(), previous = c.hrrrTLEMetadata;
+        prepareHRRRRefresh(c);
+        c.diagnostic.layer.setUrl('old-diagnostic.png'); c.tle.layer.setUrl('old-tle.png');
+        c.hrrrOpacityTargets.get(c.diagnostic.layer).setOpacity(0.35);
+        c.preloadDashboardRaster = async url => { if (url === 'median_ratio.png') throw Error('image unavailable'); };
+        await assert.rejects(c.fetchHRRRTLEMetadata(), /image unavailable/);
+        assert.equal(c.hrrrTLEMetadata, previous);
+        assert.equal(c.diagnostic.layer.url, 'old-diagnostic.png'); assert.equal(c.tle.layer.url, 'old-tle.png');
+        assert.equal(c.diagnostic.layer.options.opacity, 0.35);
+    });
+    await check('HRRR loads at most two images together and includes selections made during loading', async () => {
+        const c = hrrrContext(), previous = c.hrrrTLEMetadata;
+        prepareHRRRRefresh(c);
+        const third = {key: 'ffg_1h', label: '1h', layer: raster()};
+        c.HRRR_ALL_LAYER_CONFIGS.push(third);
+        c.hrrrOpacityTargets.set(third.layer, c.createLightningOpacityTarget(third.layer, 1, () => c.hrrrGuidanceFreshness(third).available));
+        const pending = new Map(); let active = 0, maximum = 0;
+        c.preloadDashboardRaster = url => new Promise(resolve => {
+            active++; maximum = Math.max(maximum, active);
+            pending.set(url, () => { active--; resolve(); });
+        });
+        const loading = c.fetchHRRRTLEMetadata(); await flush();
+        assert.equal(pending.size, 2); assert.equal(c.hrrrTLEMetadata, previous);
+        c.selected.add(third.layer);
+        pending.get('hrrr_max_ratio.png')(); pending.get('median_ratio.png')(); await flush();
+        assert.equal(pending.has('ffg_1h.png'), true); assert.equal(c.hrrrTLEMetadata, previous);
+        pending.get('ffg_1h.png')(); assert.equal(await loading, true);
+        assert.equal(maximum, 2); assert.notEqual(c.hrrrTLEMetadata, previous);
     });
     await check('NWM refresh, expiry and recovery preserve the opacity slider choice', async () => {
         const c = context();
