@@ -1,6 +1,12 @@
 name: Update GOES GLM Mosaic
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'fetch_glm_mosaic.py'
+      - 'tools/test_glm_longitude.py'
+      - '.github/workflows/update_glm_mosaic.yml'
   workflow_dispatch:
     inputs:
       analysis_time:
@@ -85,8 +91,10 @@ jobs:
           printf 'dependency_install_seconds=%s\n' "$elapsed" >> "$RUNNER_TEMP/glm_workflow_timings.env"
           echo "Dependency installation completed in ${elapsed} seconds."
 
-      - name: Validate generator syntax
-        run: python -m py_compile fetch_glm_mosaic.py
+      - name: Validate generator syntax and longitude decoding
+        run: |
+          python -m py_compile fetch_glm_mosaic.py
+          python tools/test_glm_longitude.py
 
       - name: Restore current GLM dashboard snapshot
         run: |

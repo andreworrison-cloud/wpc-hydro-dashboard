@@ -1636,6 +1636,15 @@ const glmReadyNames = new Set();
 const GLM_MANIFEST_URL = 'static/glm_mosaic_manifest.json';
 const GLM_MANIFEST_POLL_INTERVAL_MS = 90 * 1000;
 const GLM_MANIFEST_RETRY_DELAYS_MS = [0, 3500, 9000];
+const GLM_FRESHNESS_LIMIT_MINUTES = 45;
+const LIGHTNING_DELAY_WARNING_MINUTES = 20;
+const LIGHTNING_FRESHNESS_INTERVAL_MS = 30 * 1000;
+GLM_LAYER_CONFIGS.forEach(config => {
+    config.opacityTarget = createLightningOpacityTarget(
+        config.layer, config.defaultOpacity,
+        () => glmReadyNames.has(config.name) && glmFreshness(glmMetadataByName.get(config.name)).available
+    );
+});
 let glmLastManifestVersion = '';
 let glmManifestCheckInFlight = false;
 const GLM_TREND_SESSION_KEY = 'wpc-glm-trend-domain-v1';
@@ -1693,6 +1702,10 @@ let lightningCastMetadata = null;
 let lightningCastReady = false;
 let lightningCastLastManifestVersion = '';
 let lightningCastManifestCheckInFlight = false;
+const lightningCastOpacityTarget = createLightningOpacityTarget(
+    lightningCastLayer, 1,
+    () => lightningCastReady && lightningCastFreshness(lightningCastMetadata).available
+);
 
 
 // --- HRRR-TLE FLASH FLOOD GUIDANCE — EXPERIMENTAL ---
@@ -5183,6 +5196,56 @@ async function fetchMRMSFlash24hMetadata() {
 }
 
 
+// Keep the chosen opacity separate from the temporary freshness suppression.
+// Neither expiry nor a successful refresh changes the user's layer selection.
+function createLightningOpacityTarget(layer, defaultOpacity, available) {
+    return {
+        options: {opacity: defaultOpacity},
+        setOpacity(value) {
+            const opacity = Number(value);
+            if (Number.isFinite(opacity)) this.options.opacity = Math.max(0, Math.min(1, opacity));
+            this.sync();
+            return this;
+        },
+        sync() {
+            layer.setOpacity(available() ? this.options.opacity : 0);
+        }
+    };
+}
+
+function glmFreshness(metadata, now = Date.now()) {
+    const ageMinutes = (now - Date.parse(metadata?.window_end_utc || '')) / 60000;
+    const validTime = Number.isFinite(ageMinutes) && ageMinutes >= -5;
+    return {
+        available: validTime && ageMinutes <= GLM_FRESHNESS_LIMIT_MINUTES,
+        delayed: validTime && ageMinutes > LIGHTNING_DELAY_WARNING_MINUTES,
+        ageMinutes,
+        validTime
+    };
+}
+
+function lightningCastFreshness(metadata, now = Date.now()) {
+    const scan = Date.parse(metadata?.scan_time_utc || '');
+    const end = Date.parse(metadata?.forecast_window_end_utc || '');
+    const ageMinutes = (now - scan) / 60000;
+    const validTime = Number.isFinite(ageMinutes) && Number.isFinite(end) && end > scan && ageMinutes >= -5;
+    return {
+        available: validTime && now < end,
+        expired: validTime && now >= end,
+        delayed: validTime && ageMinutes > LIGHTNING_DELAY_WARNING_MINUTES,
+        ageMinutes,
+        validTime
+    };
+}
+
+function applyLightningFreshnessState() {
+    GLM_LAYER_CONFIGS.forEach(config => config.opacityTarget.sync());
+    lightningCastOpacityTarget.sync();
+    updateGLMTimeBox();
+    updateGLMTrendCard();
+    updateLightningCastTimeBox();
+}
+
 function glmCompletenessText(metadata) {
     if (!metadata) return 'Completeness unavailable';
     if (metadata.product_role === 'controlled_mosaic') {
@@ -5236,8 +5299,21 @@ function formatGLMTimeBox(config, metadata) {
     const start = formatMetadataUTC(metadata.window_start_utc);
     const end = formatMetadataUTC(metadata.window_end_utc);
     const maximum = Number(metadata.maximum_value);
+    const freshness = glmFreshness(metadata);
+    if (!freshness.available) {
+        return `
+            <strong>${config.name}</strong><br>
+            <span style="color:#ff8a80;font-weight:bold;">${freshness.validTime ? 'STALE' : 'TIME UNAVAILABLE'} — GLM hidden</span><br>
+            <span style="color:#ffeb3b;">Last window: ${start} &mdash; ${end}</span><br>
+            <span style="font-size:0.82em;color:#d0d0d0;">Waiting for an observation within ${GLM_FRESHNESS_LIMIT_MINUTES} minutes.</span>
+        `;
+    }
+    const delay = freshness.delayed
+        ? `<span style="color:#ffb74d;font-weight:bold;">DELAYED — latest observation ${Math.round(freshness.ageMinutes)} min old</span><br>`
+        : '';
     return `
         <strong>${config.name}</strong><br>
+        ${delay}
         <span style="color: #ffeb3b;">${start} &mdash; ${end}</span><br>
         <span style="font-size: 0.86em;">${glmCompletenessText(metadata)}</span><br>
         <span style="font-size: 0.86em; color: #4fc3f7;">Maximum: ${Number.isFinite(maximum) ? maximum : 'Unknown'}</span><br>
@@ -5270,9 +5346,6 @@ function prepareGLMRasterMetadata(config, metadata) {
         throw new Error(`${config.name}: expected EPSG:3857 PNG, found ${imageCrs || 'none'}`);
     }
     const bounds = validateRasterBounds(grid.leaflet_bounds, config.name);
-    const currentOpacity = glmReadyNames.has(config.name)
-        ? Number(config.layer.options.opacity ?? config.defaultOpacity)
-        : Number(metadata.default_opacity ?? config.defaultOpacity);
     let rasterUrl = cacheBustedRasterUrl(config.imageUrl, {
         generated_time_utc: metadata.generated_time_utc,
         valid_time_iso: metadata.window_end_utc || metadata.generated_time_utc
@@ -5288,18 +5361,17 @@ function prepareGLMRasterMetadata(config, metadata) {
         config,
         metadata,
         bounds,
-        rasterUrl,
-        opacity: Number.isFinite(currentOpacity) ? currentOpacity : config.defaultOpacity
+        rasterUrl
     };
 }
 
 function commitGLMRasterMetadata(prepared) {
-    const {config, metadata, bounds, rasterUrl, opacity} = prepared;
+    const {config, metadata, bounds, rasterUrl} = prepared;
     config.layer.setBounds(bounds);
     config.layer.setUrl(rasterUrl);
-    config.layer.setOpacity(opacity);
     glmMetadataByName.set(config.name, metadata);
     glmReadyNames.add(config.name);
+    config.opacityTarget.sync();
 }
 
 function applyGLMRasterMetadata(config, metadata) {
@@ -5446,6 +5518,19 @@ function updateGLMTrendCard() {
         return;
     }
 
+    const freshness = glmFreshness(payload);
+    if (!freshness.available) {
+        card.innerHTML = `
+            <div class="glm-trend-card__header"><div class="glm-trend-card__title">GLM Convective Trend</div></div>
+            <div class="glm-trend-card__body">
+                <strong style="color:#ff8a80;">${freshness.validTime ? 'STALE' : 'TIME UNAVAILABLE'} — trend hidden</strong><br>
+                Last window ended ${formatMetadataUTC(payload.window_end_utc)}. Waiting for fresh GLM observations.
+            </div>
+        `;
+        refreshLegendDockSummary();
+        return;
+    }
+
     const selectedId = readGLMTrendDomain(payload);
     const selected = payload.domains?.[selectedId];
     if (!selected) {
@@ -5465,7 +5550,7 @@ function updateGLMTrendCard() {
     const leader = leaderId ? payload.domains?.[leaderId] : null;
     const highestId = payload.highest_activity_domain_id;
     const highest = highestId ? payload.domains?.[highestId] : null;
-    let regionalLine = '<strong>Regional signal:</strong> No UFVS domain is currently classified as increasing.';
+    let regionalLine = '<strong>Regional signal:</strong> No UFVS domain was classified as increasing in this window.';
     if (leader) {
         regionalLine = `<strong>Strongest acceleration:</strong> ${escapeGLMLegendText(leader.label)} (${formatGLMTrendPercent(leader.symmetric_change_percent)}).`;
     } else if (highest) {
@@ -5475,7 +5560,7 @@ function updateGLMTrendCard() {
     card.innerHTML = `
         <div class="glm-trend-card__header">
             <div>
-                <div class="glm-trend-card__kicker">Real-Time Diagnostic</div>
+                <div class="glm-trend-card__kicker">${freshness.delayed ? 'Delayed Observation' : 'Real-Time Diagnostic'}</div>
                 <div class="glm-trend-card__title">GLM Convective Trend</div>
             </div>
             <select id="glm-trend-domain-select" class="glm-trend-card__select" aria-label="Select GLM trend domain">
@@ -5483,6 +5568,7 @@ function updateGLMTrendCard() {
             </select>
         </div>
         <div class="glm-trend-card__body">
+            ${freshness.delayed ? `<div style="color:#ffb74d;font-weight:bold;">DELAYED — latest observation ${Math.round(freshness.ageMinutes)} min old</div>` : ''}
             <div class="glm-trend-card__state-row">
                 <span class="glm-trend-card__state" style="color:${presentation.color};background:${presentation.background};">
                     <span aria-hidden="true">${presentation.symbol}</span>
@@ -5500,7 +5586,7 @@ function updateGLMTrendCard() {
             <div class="glm-trend-card__metrics">
                 <div class="glm-trend-card__metric">
                     <div class="glm-trend-card__metric-value">${formatGLMTrendInteger(selected.latest_value)}</div>
-                    <div class="glm-trend-card__metric-label">Current 5-min contributions</div>
+                    <div class="glm-trend-card__metric-label">Latest 5-min contributions</div>
                 </div>
                 <div class="glm-trend-card__metric">
                     <div class="glm-trend-card__metric-value">${formatGLMTrendInteger(selected.latest_active_grid_cells)}</div>
@@ -5633,10 +5719,12 @@ async function refreshGLMFromManifest({forceMetadata = false} = {}) {
         return false;
     } finally {
         glmManifestCheckInFlight = false;
+        applyLightningFreshnessState();
     }
 }
 
 function checkGLMUpdatesNow() {
+    applyLightningFreshnessState();
     refreshGLMFromManifest();
 }
 
@@ -5730,14 +5818,11 @@ async function fetchLightningCastMetadata({expectedScanTime = null} = {}) {
     const rasterUrl = lightningCastRasterUrl(metadata);
     await preloadLightningCastImage(rasterUrl);
 
-    const currentOpacity = Number(lightningCastLayer.options?.opacity);
     lightningCastLayer.setBounds(validated.bounds);
     lightningCastLayer.setUrl(rasterUrl);
-    lightningCastLayer.setOpacity(
-        lightningCastReady && Number.isFinite(currentOpacity) ? currentOpacity : 1.0
-    );
     lightningCastMetadata = metadata;
     lightningCastReady = true;
+    lightningCastOpacityTarget.sync();
     updateLightningCastTimeBox();
     if (typeof updateLegends === 'function') updateLegends();
     return true;
@@ -5750,8 +5835,13 @@ function formatLightningCastTimeBox(metadata) {
             <span style="color:#ffeb3b;">Loading latest LightningCast contours...</span>
         `;
     }
+    const freshness = lightningCastFreshness(metadata);
+    const status = !freshness.available
+        ? `<span style="color:#ff8a80;font-weight:bold;">${freshness.expired ? 'EXPIRED' : 'TIME UNAVAILABLE'} — LightningCast hidden</span><br>`
+        : (freshness.delayed ? `<span style="color:#ffb74d;font-weight:bold;">DELAYED — latest scan ${Math.round(freshness.ageMinutes)} min old</span><br>` : '');
     return `
         <strong>${LIGHTNINGCAST_LAYER_NAME}</strong><br>
+        ${status}
         <span style="color:#4fc3f7;font-weight:bold;">Scan: ${formatMetadataUTC(metadata.scan_time_utc)}</span><br>
         <span style="color:#ffeb3b;">Probability window: ${formatMetadataUTC(metadata.forecast_window_start_utc)} &mdash; ${formatMetadataUTC(metadata.forecast_window_end_utc)}</span><br>
         <span style="font-size:0.82em;color:#d0d0d0;">LightningCast data courtesy CIMSS/SSEC</span>
@@ -5849,12 +5939,20 @@ async function refreshLightningCastFromManifest({forceMetadata = false} = {}) {
         return false;
     } finally {
         lightningCastManifestCheckInFlight = false;
+        applyLightningFreshnessState();
     }
 }
 
 function checkLightningCastUpdatesNow() {
+    applyLightningFreshnessState();
     refreshLightningCastFromManifest();
 }
+
+// Age the loaded package even when a network request hangs or no new manifest
+// appears. Visibility/focus handlers above also recheck after a suspended tab.
+window.setInterval(() => {
+    if (!document.hidden) applyLightningFreshnessState();
+}, LIGHTNING_FRESHNESS_INTERVAL_MS);
 
 window.setInterval(() => {
     if (!document.hidden) checkLightningCastUpdatesNow();
@@ -7722,6 +7820,7 @@ map.on('overlayadd', function(eventLayer) {
     }
 
     if (eventLayer.name === LIGHTNINGCAST_LAYER_NAME) {
+        lightningCastOpacityTarget.sync();
         if (lightningCastTimeBox) {
             lightningCastTimeBox.innerHTML = formatLightningCastTimeBox(lightningCastMetadata);
             lightningCastTimeBox.style.display = 'block';
@@ -7753,6 +7852,7 @@ map.on('overlayadd', function(eventLayer) {
 
     const glmConfig = glmConfigByName.get(eventLayer.name);
     if (glmConfig) {
+        glmConfig.opacityTarget.sync();
         if (glmTimeBox) {
             glmTimeBox.innerHTML = formatGLMTimeBox(
                 glmConfig,
@@ -8102,11 +8202,11 @@ const dashboardSections = [
             {id: 'goes-west-vis', label: 'GOES-West: Visible (Ch. 2)', layer: goesWestVis, kind: 'raster'},
             {id: 'goes-west-wv', label: 'GOES-West: Mid-Level WV (Ch. 9)', layer: goesWestWV, kind: 'raster'},
             {id: 'goes-west-ir', label: 'GOES-West: Clean IR (Ch. 13)', layer: goesWestIR, kind: 'raster'},
-            {id: 'glm-mosaic-5min', label: GLM_MOSAIC_5MIN_LAYER_NAME, layer: glmMosaic5minLayer, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
-            {id: 'glm-mosaic-30min', label: GLM_MOSAIC_30MIN_LAYER_NAME, layer: glmMosaic30minLayer, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
-            {id: 'glm-mosaic-60min', label: GLM_MOSAIC_60MIN_LAYER_NAME, layer: glmMosaic60minLayer, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
-            {id: 'glm-convective-trend-15min', label: GLM_TREND_MAP_15MIN_LAYER_NAME, layer: glmTrendMap15minLayer, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
-            {id: 'lightningcast-probability-60min', label: LIGHTNINGCAST_LAYER_NAME, layer: lightningCastLayer, kind: 'raster', keywords: 'lightning forecast probability CIMSS SSEC next 60 minutes'}
+            {id: 'glm-mosaic-5min', label: GLM_MOSAIC_5MIN_LAYER_NAME, layer: glmMosaic5minLayer, opacityTarget: glmConfigByName.get(GLM_MOSAIC_5MIN_LAYER_NAME).opacityTarget, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
+            {id: 'glm-mosaic-30min', label: GLM_MOSAIC_30MIN_LAYER_NAME, layer: glmMosaic30minLayer, opacityTarget: glmConfigByName.get(GLM_MOSAIC_30MIN_LAYER_NAME).opacityTarget, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
+            {id: 'glm-mosaic-60min', label: GLM_MOSAIC_60MIN_LAYER_NAME, layer: glmMosaic60minLayer, opacityTarget: glmConfigByName.get(GLM_MOSAIC_60MIN_LAYER_NAME).opacityTarget, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
+            {id: 'glm-convective-trend-15min', label: GLM_TREND_MAP_15MIN_LAYER_NAME, layer: glmTrendMap15minLayer, opacityTarget: glmConfigByName.get(GLM_TREND_MAP_15MIN_LAYER_NAME).opacityTarget, kind: 'raster', exclusiveGroup: 'glm-primary', onActivate: enforceExclusiveGLMSelection},
+            {id: 'lightningcast-probability-60min', label: LIGHTNINGCAST_LAYER_NAME, layer: lightningCastLayer, opacityTarget: lightningCastOpacityTarget, kind: 'raster', keywords: 'lightning forecast probability CIMSS SSEC next 60 minutes'}
         ]
     },
     {

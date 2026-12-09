@@ -590,6 +590,19 @@ def map_events_to_flashes(dataset: xr.Dataset) -> tuple[np.ndarray, np.ndarray, 
     if valid_flash_ids.size and mapped_lat.size == 0:
         raise ValueError("Quality-controlled flashes were present but no events linked to them")
 
+    # Packed GOES-West event longitudes can extend west of -180 degrees
+    # across the dateline (e.g. -186.78 is 173.22 E). Normalize that valid
+    # convention before geographic QC; otherwise a Pacific-only file is
+    # incorrectly rejected and can abort an otherwise complete CONUS slot.
+    # Leave in-range coordinates unchanged and retain rejection of corrupt
+    # values outside a single longitude revolution or with nonfinite values.
+    wrapped = (
+        np.isfinite(mapped_lon)
+        & (np.abs(mapped_lon) > 180.0)
+        & (np.abs(mapped_lon) <= 360.0)
+    )
+    mapped_lon[wrapped] = (mapped_lon[wrapped] + 180.0) % 360.0 - 180.0
+
     plausible = (
         np.isfinite(mapped_lat)
         & np.isfinite(mapped_lon)

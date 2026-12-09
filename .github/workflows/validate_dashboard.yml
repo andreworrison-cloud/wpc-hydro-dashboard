@@ -65,6 +65,7 @@ on:
       - 'fetch_mrms_rala_loop.py'
       - 'tools/test_mrms_rala_health.py'
       - 'tools/test_rala_freshness.cjs'
+      - 'tools/test_lightning_freshness.cjs'
       - 'fetch_mrms_winter_type.py'
       - 'winter_precip.py'
       - 'winter_precip_display.js'
@@ -136,6 +137,7 @@ on:
       - 'fetch_mrms_rala_loop.py'
       - 'tools/test_mrms_rala_health.py'
       - 'tools/test_rala_freshness.cjs'
+      - 'tools/test_lightning_freshness.cjs'
       - 'fetch_mrms_winter_type.py'
       - 'winter_precip.py'
       - 'winter_precip_display.js'
@@ -189,6 +191,7 @@ jobs:
           node --check winter_precip_display.js
           node tools/test_radar_playback.cjs
           node tools/test_rala_freshness.cjs
+          node tools/test_lightning_freshness.cjs
 
       - name: Check MRMS RALA Python syntax
         run: python -m py_compile fetch_mrms_rala.py fetch_mrms_rala_loop.py tools/validate_mrms_rala.py tools/validate_mrms_rala_loop.py

@@ -183,7 +183,21 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add --all
           git commit -m "MRMS RALA rolling loop through ${valid_time}"
-          git push --force origin HEAD:refs/heads/mrms-rala-data
+          # GitHub occasionally rejects a valid push with a transient
+          # commit_refs_rules error. Retry the same validated snapshot briefly;
+          # persistent errors still fail and leave the published snapshot intact.
+          for attempt in 1 2 3; do
+            if git push --force origin HEAD:refs/heads/mrms-rala-data; then
+              break
+            fi
+            if [[ "$attempt" == 3 ]]; then
+              echo '::error::MRMS publication failed after three bounded attempts.'
+              exit 1
+            fi
+            sleep "$((attempt * 3))"
+            python "$GITHUB_WORKSPACE/tools/validate_mrms_rala_loop.py" \
+              "$GITHUB_WORKSPACE/$MRMS_RALA_OUTPUT_DIR" --maximum-age-minutes 20
+          done
           popd >/dev/null
 
           echo "MRMS RALA rolling loop through ${valid_time} published to branch ${MRMS_RALA_DATA_BRANCH}."

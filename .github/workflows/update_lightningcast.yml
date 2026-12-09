@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   update:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # The GLM completion supplies the existing cadence; LightningCast reads its
+    # own source and must also refresh after a failed GLM build.
     runs-on: ubuntu-latest
     timeout-minutes: 15
 

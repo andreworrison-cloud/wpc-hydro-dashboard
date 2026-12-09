@@ -5,6 +5,7 @@ import io
 from contextlib import redirect_stdout
 from unittest import TestCase, main
 from unittest.mock import patch
+from urllib.parse import parse_qs, urlparse
 
 import maintain_actions_storage as storage
 from check_storage_budget import check
@@ -28,7 +29,10 @@ class FakeAPI:
         if method == 'DELETE':
             self.deleted.append(path); return True
         if path.startswith('/actions/artifacts?'):
-            return {'total_count': len(self.rows), 'artifacts': self.rows}
+            page = int(parse_qs(urlparse(path).query)['page'][0])
+            return {'total_count': len(self.rows), 'artifacts': self.rows[(page-1)*100:page*100]}
+        if path.startswith('/actions/artifacts/'):
+            return next((deepcopy(r) for r in self.rows if r['id'] == int(path.rsplit('/', 1)[1])), None)
         if path.startswith('/pulls?'):
             return []
         if path.startswith('/actions/runs/'):
@@ -42,7 +46,7 @@ class ArtifactRetentionTests(TestCase):
         class MovingAPI(FakeAPI):
             calls=0
             def request(self,path,method='GET'):
-                if path.startswith('/actions/artifacts?'):
+                if path == '/actions/artifacts?per_page=100&page=1':
                     self.calls+=1
                     return {'total_count':3,'artifacts':self.rows[:2] if self.calls==1 else self.rows}
                 return super().request(path,method)
@@ -59,6 +63,105 @@ class ArtifactRetentionTests(TestCase):
         api=IncompleteAPI([artifact(i) for i in range(1,4)])
         with patch.object(storage.time,'sleep'),self.assertRaises(ValueError):
             storage.maintain(api,apply=True,now=NOW)
+        self.assertFalse(api.deleted)
+
+    def test_stable_count_mismatch_is_reported_and_deletes_only_proven_obsolete_ids(self):
+        class CountLagAPI(FakeAPI):
+            def request(self, path, method='GET'):
+                result = super().request(path, method)
+                if path.startswith('/actions/artifacts?'):
+                    result['total_count'] += 2
+                return result
+        api = CountLagAPI([artifact(1, hours=8), artifact(2, hours=6), artifact(3, hours=4)])
+        with patch.object(storage.time, 'sleep'), redirect_stdout(io.StringIO()) as logs:
+            result = storage.maintain(api, apply=True, now=NOW)
+        self.assertEqual(api.deleted, ['/actions/artifacts/1'])
+        self.assertFalse(result['inventory']['complete'])
+        self.assertEqual(result['inventory']['cleanup_scope'], 'verified-observed-subset')
+        self.assertEqual(result['inventory']['count_discrepancy'], 2)
+        self.assertEqual(result['inventory']['scans'], 2)
+        self.assertIn('Inventory remains incomplete', logs.getvalue())
+
+    def test_count_mismatch_never_uses_missing_expired_or_changed_witnesses(self):
+        for change in ('missing', 'expired', 'identity'):
+            class CountLagAPI(FakeAPI):
+                def request(self, path, method='GET'):
+                    result = super().request(path, method)
+                    if path.startswith('/actions/artifacts?'):
+                        result['total_count'] += 2
+                    elif path == '/actions/artifacts/3':
+                        if change == 'missing': return None
+                        if change == 'expired': result['expired'] = True
+                        if change == 'identity': result['name'] = 'unrelated'
+                    return result
+            api = CountLagAPI([artifact(1, hours=8), artifact(2, hours=6), artifact(3, hours=4)])
+            with patch.object(storage.time, 'sleep'), redirect_stdout(io.StringIO()):
+                result = storage.maintain(api, apply=True, now=NOW)
+            self.assertFalse(api.deleted, change)
+            self.assertEqual(len(result['skipped']), 1)
+
+    def test_stable_count_mismatch_can_cross_a_page_boundary(self):
+        class CountLagAPI(FakeAPI):
+            def request(self, path, method='GET'):
+                result = super().request(path, method)
+                if path.startswith('/actions/artifacts?'):
+                    result['total_count'] += 2
+                return result
+        api = CountLagAPI([artifact(i) for i in range(1, 100)])
+        details = {}
+        with patch.object(storage.time, 'sleep'), redirect_stdout(io.StringIO()):
+            rows = storage.inventory(api, details)
+        self.assertEqual(len(rows), 99)
+        self.assertEqual(details['reported_count'], 101)
+        self.assertFalse(details['complete'])
+        self.assertTrue(details['terminal_page_empty'])
+
+    def test_count_mismatch_rechecks_candidate_identity_and_witness_producer(self):
+        for change in ('candidate', 'active-witness', 'wrong-witness-producer'):
+            class CountLagAPI(FakeAPI):
+                def request(self, path, method='GET'):
+                    result = super().request(path, method)
+                    if path.startswith('/actions/artifacts?'):
+                        result['total_count'] += 2
+                    elif path == '/actions/artifacts/1' and change == 'candidate':
+                        result['size_in_bytes'] += 1
+                    elif path == '/actions/runs/1003':
+                        if change == 'active-witness': result['status'] = 'in_progress'
+                        if change == 'wrong-witness-producer': result['path'] = '.github/workflows/unrelated.yml'
+                    return result
+            api = CountLagAPI([artifact(1, hours=8), artifact(2, hours=6), artifact(3, hours=4)])
+            with patch.object(storage.time, 'sleep'), redirect_stdout(io.StringIO()):
+                storage.maintain(api, apply=True, now=NOW)
+            self.assertFalse(api.deleted, change)
+
+    def test_missing_interior_page_or_a_changing_partial_inventory_stops_cleanup(self):
+        for broken in ('interior', 'changing'):
+            class BrokenAPI(FakeAPI):
+                scans = 0
+                def request(self, path, method='GET'):
+                    result = super().request(path, method)
+                    if path.startswith('/actions/artifacts?'):
+                        if broken == 'interior':
+                            result['total_count'] = 201
+                        else:
+                            result['total_count'] = 104
+                            if path.endswith('page=1'):
+                                self.scans += 1
+                                result['artifacts'] = deepcopy(result['artifacts'])
+                                result['artifacts'][0]['size_in_bytes'] += self.scans
+                    return result
+            api = BrokenAPI([artifact(i) for i in range(1, 102)])
+            with patch.object(storage.time, 'sleep'), redirect_stdout(io.StringIO()), self.assertRaises(ValueError):
+                storage.maintain(api, apply=True, now=NOW)
+            self.assertFalse(api.deleted, broken)
+
+    def test_inventory_retains_the_6000_row_cap(self):
+        class OversizedAPI(FakeAPI):
+            def request(self, path, method='GET'):
+                return {'total_count': 6001, 'artifacts': []}
+        api = OversizedAPI([])
+        with self.assertRaisesRegex(ValueError, '6000-row'):
+            storage.maintain(api, apply=True, now=NOW)
         self.assertFalse(api.deleted)
 
     def test_newest_two_are_preserved_in_each_exact_family(self):
