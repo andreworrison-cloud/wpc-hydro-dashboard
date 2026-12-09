@@ -1,11 +1,58 @@
 """Protect current products and cache namespaces during storage maintenance."""
 import hashlib
+from contextlib import redirect_stdout
+from datetime import datetime, timedelta, timezone
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlparse
 from prune_gdi_dynamics_cache import prune
-from prune_actions_caches import plan
+from prune_actions_caches import plan, maintain
+
+NOW = datetime(2026, 12, 9, 20, tzinfo=timezone.utc)
+
+
+def checkpoint(number, *, hours=3, version='native-v1'):
+    return {'id':number, 'key':f'gdi-focused-day1-{1000+number}',
+            'ref':'refs/heads/main', 'version':version, 'size_in_bytes':1_800_000_000,
+            'created_at':(NOW-timedelta(hours=hours)).isoformat()}
+
+
+class CacheAPI:
+    def __init__(self, rows, problem=None):
+        self.rows=rows; self.problem=problem; self.deleted=[]
+
+    def request(self, url, method='GET'):
+        path=urlparse(url).path; query=parse_qs(urlparse(url).query)
+        if method=='DELETE':
+            self.deleted.append(int(path.rsplit('/',1)[1]))
+            return self.problem != 'already-absent'
+        if '/actions/caches' in path:
+            rows=self.rows
+            if 'key' in query:
+                rows=[r for r in rows if r['key']==query['key'][0]]
+                if self.problem=='missing-replacement':rows=[]
+            return {'total_count':len(rows),'actions_caches':rows}
+        if path.endswith('/jobs'):
+            if self.problem=='api-error':raise RuntimeError('HTTP 503; no proof available')
+            names=['Build current GDI product or explicit hourly-input status',
+                   'Publish completed suite atomically','Run actions/cache/save@v6']
+            steps=[{'name':n,'conclusion':'success'} for n in names]
+            if self.problem=='failed-build':steps[0]['conclusion']='failure'
+            return {'total_count':1,'jobs':[{'status':'completed','conclusion':'success','steps':steps}]}
+        if '/actions/runs/' in path:
+            run={'status':'completed','conclusion':'success','head_branch':'main',
+                 'path':'.github/workflows/publish_gdi_day1.yml',
+                 'repository':{'full_name':'andreworrison-cloud/wpc-hydro-dashboard'}}
+            if path.endswith('/1002'):
+                if self.problem=='active-replacement':run['status']='in_progress'
+                if self.problem=='failed-replacement':run['conclusion']='failure'
+                if self.problem=='wrong-producer':run['path']='.github/workflows/unrelated.yml'
+            if path.endswith('/1001') and self.problem=='active-candidate':run['status']='in_progress'
+            return run
+        raise AssertionError(url)
 
 
 class CacheTests(unittest.TestCase):
@@ -54,7 +101,7 @@ class CacheTests(unittest.TestCase):
         one={'id':1,'key':'cam-gdi-dynamics-v1-1','ref':'refs/heads/main','created_at':'2026-11-04T18:00:00Z'}
         self.assertEqual(plan([one]),([one],[]))
 
-    def test_forecast_keeps_one_and_day1_keeps_two_recent_copies(self):
+    def test_forecast_and_day1_keep_one_checkpoint_after_the_age_guard(self):
         rows=[]
         for prefix in ('gdi-focused-forecast-','gdi-focused-day1-'):
             for i in range(1,5):
@@ -63,9 +110,54 @@ class CacheTests(unittest.TestCase):
         keep,obsolete=plan(rows)
         self.assertEqual(
             {r['key'] for r in keep},
-            {'gdi-focused-forecast-4','gdi-focused-day1-3','gdi-focused-day1-4'}
+            {'gdi-focused-forecast-4','gdi-focused-day1-4'}
         )
-        self.assertEqual(len(obsolete),5)
+        self.assertEqual(len(obsolete),6)
+
+    def test_day1_keeps_recent_future_and_incompatible_version_checkpoints(self):
+        rows=[checkpoint(1,hours=4),checkpoint(2,hours=0.5),checkpoint(3,hours=-1),
+              checkpoint(4,hours=5,version='old-compatible-runtime')]
+        keep,obsolete=plan(rows,now=NOW)
+        self.assertEqual({r['id'] for r in keep},{2,3,4})
+        self.assertEqual({r['id'] for r in obsolete},{1})
+
+    def test_day1_retirement_requires_verified_completed_replacement(self):
+        api=CacheAPI([checkpoint(1,hours=3),checkpoint(2,hours=2)])
+        with tempfile.TemporaryDirectory() as tmp,redirect_stdout(io.StringIO()):
+            report=Path(tmp)/'cache-cleanup.json'
+            result=maintain('andreworrison-cloud/wpc-hydro-dashboard','',True,
+                           request=api.request,now=NOW,report_path=report)
+            saved=json.loads(report.read_text())
+        self.assertEqual(api.deleted,[1]);self.assertEqual(result['bytes_released'],1_800_000_000)
+        self.assertEqual(saved['deleted_count'],1)
+        proof=saved['deleted_caches'][0]['replacement_verification']
+        self.assertEqual(proof['replacement_run_id'],1002)
+        self.assertTrue(proof['replacement_build_publish_and_save_succeeded'])
+        self.assertTrue(proof['replacement_identity_rechecked'])
+
+    def test_active_failed_missing_or_unrecognized_replacements_are_protected(self):
+        for problem in ('active-candidate','active-replacement','failed-replacement',
+                        'failed-build','missing-replacement','wrong-producer'):
+            with self.subTest(problem=problem):
+                api=CacheAPI([checkpoint(1,hours=3),checkpoint(2,hours=2)],problem)
+                with redirect_stdout(io.StringIO()):
+                    result=maintain('andreworrison-cloud/wpc-hydro-dashboard','',True,
+                                   request=api.request,now=NOW)
+                self.assertFalse(api.deleted);self.assertEqual(result['bytes_released'],0)
+                self.assertEqual(len(result['protected']),1)
+
+    def test_api_error_is_not_permission_to_retire_a_checkpoint(self):
+        api=CacheAPI([checkpoint(1,hours=3),checkpoint(2,hours=2)],'api-error')
+        with redirect_stdout(io.StringIO()),self.assertRaises(RuntimeError):
+            maintain('andreworrison-cloud/wpc-hydro-dashboard','',True,request=api.request,now=NOW)
+        self.assertFalse(api.deleted)
+
+    def test_already_evicted_cache_is_not_counted_as_newly_released_storage(self):
+        api=CacheAPI([checkpoint(1,hours=3),checkpoint(2,hours=2)],'already-absent')
+        with redirect_stdout(io.StringIO()):
+            result=maintain('andreworrison-cloud/wpc-hydro-dashboard','',True,request=api.request,now=NOW)
+        self.assertEqual(result['already_absent'],[1])
+        self.assertEqual(result['deleted_count'],0);self.assertEqual(result['bytes_released'],0)
 
     def test_lookalike_namespace_and_open_pr_caches_are_protected(self):
         rows=[{'id':i,'key':key,'ref':ref,'created_at':'2026-11-04T00:00:00Z'} for i,key,ref in (

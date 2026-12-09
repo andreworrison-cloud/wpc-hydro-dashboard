@@ -6,8 +6,9 @@ currently served site and generated products, but every publication is a root
 commit with no parents. An explicit force-with-lease protects concurrent
 publishers from overwriting one another.
 
-This module intentionally does not copy .github/ into pages-live. Workflow
-definitions remain on the durable source branch only.
+Workflow definitions, build tools, and review material remain on the durable
+source branch. Every Pages publication removes those copies from the served
+snapshot while retaining the state-border fallback used by the dashboard.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ DEFAULT_BRANCH = "pages-live"
 MAX_SNAPSHOT_BYTES = 512 * 1024 * 1024
 MAX_ATTEMPTS = 4
 
-# These files are operational runtime products owned by dedicated model
+# These files are operational runtime products owned by dedicated data
 # workflows. Source synchronization from main must never replace a fresher
 # pages-live product with an archived/bootstrap copy from the durable branch.
 MODEL_RUNTIME_PREFIXES = (
@@ -36,7 +37,59 @@ MODEL_RUNTIME_PREFIXES = (
     "static/rrfs_",
     "static/nwm_",
     "static/leg_",
+    "static/glm_",
+    "static/lightningcast_",
 )
+RUNTIME_OWNED_FILES = frozenset({
+    "wpc_data.geojson",
+    "static/ffd_contours.txt",
+    "static/mrms_crest_unitq_max24h.png",
+    "static/mrms_crest_unitq_max24h_metadata.json",
+    "static/mrms_ffd_max24h.png",
+    "static/mrms_ffd_max24h_metadata.json",
+})
+
+
+def is_pages_deployable(path: str) -> bool:
+    """Keep browser inputs, excluding reviewed development and retired assets."""
+    rel = safe_rel(path)
+    parts = Path(rel).parts
+    if any(part in {"__pycache__", ".cache", ".pytest_cache", ".openai"} for part in parts):
+        return False
+    if Path(rel).suffix in {".pyc", ".pyo", ".log"}:
+        return False
+    if parts[0] in {".git", ".github", "tools", "docs"}:
+        return False
+    if parts[0] == "review":
+        return rel == "review/vendor/us-states.json"
+    if rel.startswith(("static/mrms_rala/", "static/nldas_rsm_")):
+        return False
+    if len(parts) == 1:
+        if rel in {".gitignore", "cam_spc_members.json"}:
+            return False
+        if Path(rel).suffix in {".py", ".md", ".txt"}:
+            # Conventional public text endpoints are not build documentation.
+            return rel in {"robots.txt", "ads.txt", "humans.txt"}
+    return True
+
+
+def prune_deployment_files(root: Path) -> tuple[list[str], int]:
+    """Remove only reviewed non-runtime files from a temporary Pages tree."""
+    removed = []
+    removed_bytes = 0
+    for item in sorted(root.rglob("*")):
+        if not item.is_file() and not item.is_symlink():
+            continue
+        rel = item.relative_to(root).as_posix()
+        if not is_pages_deployable(rel):
+            removed_bytes += item.lstat().st_size
+            removed.append(rel)
+            item.unlink()
+    for directory in sorted((p for p in root.rglob("*") if p.is_dir()),
+                            key=lambda p: len(p.parts), reverse=True):
+        if not any(directory.iterdir()):
+            directory.rmdir()
+    return removed, removed_bytes
 
 
 def run(cmd, *, cwd=None, check=True, env=None):
@@ -111,13 +164,26 @@ def overlay_specs(source: Path, target: Path, specs: list[str]) -> None:
             copy_item(source, target, item)
 
 
-def copy_full_source(source: Path, target: Path) -> None:
-    for child in target.iterdir():
-        remove_item(child)
-    for item in source.iterdir():
-        if item.name in {".git", ".github"}:
-            continue
-        copy_item(source, target, item)
+def copy_full_source(source: Path, target: Path, *, preserve_runtime: bool = False) -> None:
+    # Source checkouts intentionally omit generated products. A full source
+    # refresh must preserve the live products just extracted from pages-live.
+    with tempfile.TemporaryDirectory(prefix="pages-live-runtime-") as tmp:
+        runtime = Path(tmp)
+        if preserve_runtime:
+            for item in target.rglob("*"):
+                rel = item.relative_to(target).as_posix()
+                live_only_static = rel.startswith("static/") and not (source / rel).exists()
+                if item.is_file() and (is_model_runtime_owned(rel) or live_only_static):
+                    copy_item(target, runtime, item)
+        for child in target.iterdir():
+            remove_item(child)
+        for item in source.iterdir():
+            if item.name in {".git", ".github"}:
+                continue
+            copy_item(source, target, item)
+        for item in runtime.rglob("*"):
+            if item.is_file():
+                copy_item(runtime, target, item)
 
 
 def remote_head(repo: Path, branch: str) -> str | None:
@@ -193,11 +259,19 @@ def publish(repo: Path, branch: str, specs: list[str], message: str, full_source
             expected = extract_remote(repo, branch, target)
 
             if full_source:
-                copy_full_source(source, target)
+                copy_full_source(source, target, preserve_runtime=branch == DEFAULT_BRANCH)
             else:
                 if not specs:
                     raise ValueError("At least one --path is required unless --full-source is used")
                 overlay_specs(source, target, specs)
+
+            if branch == DEFAULT_BRANCH:
+                removed, removed_bytes = prune_deployment_files(target)
+                if removed:
+                    print(
+                        f"{branch}: removed {len(removed)} development/retired files "
+                        f"({removed_bytes} bytes) from the deployment snapshot", flush=True,
+                    )
 
             size = snapshot_bytes(target)
             if size > MAX_SNAPSHOT_BYTES:
@@ -263,7 +337,9 @@ def restore(repo: Path, branch: str, specs: list[str]) -> None:
 
 def is_model_runtime_owned(path: str) -> bool:
     normalized = path.replace("\\", "/")
-    return any(normalized.startswith(prefix) for prefix in MODEL_RUNTIME_PREFIXES)
+    return normalized in RUNTIME_OWNED_FILES or any(
+        normalized.startswith(prefix) for prefix in MODEL_RUNTIME_PREFIXES
+    )
 
 
 def changed_paths(repo: Path, before: str, after: str) -> list[str]:
@@ -278,7 +354,7 @@ def changed_paths(repo: Path, before: str, after: str) -> list[str]:
             continue
         if is_model_runtime_owned(rel):
             print(
-                f"Skipping model runtime-owned path during source sync: {rel}",
+                f"Skipping runtime-owned path during source sync: {rel}",
                 flush=True,
             )
             continue

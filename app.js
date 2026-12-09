@@ -1639,6 +1639,8 @@ const GLM_MANIFEST_RETRY_DELAYS_MS = [0, 3500, 9000];
 const GLM_FRESHNESS_LIMIT_MINUTES = 45;
 const LIGHTNING_DELAY_WARNING_MINUTES = 20;
 const LIGHTNING_FRESHNESS_INTERVAL_MS = 30 * 1000;
+const LIGHTNING_METADATA_TIMEOUT_MS = 15000;
+const LIGHTNING_IMAGE_TIMEOUT_MS = 20000;
 GLM_LAYER_CONFIGS.forEach(config => {
     config.opacityTarget = createLightningOpacityTarget(
         config.layer, config.defaultOpacity,
@@ -1823,6 +1825,11 @@ let hrrrTLEMetadata = null;
 let hrrrTLEReady = false;
 let hrrrTLELastManifestVersion = '';
 let hrrrTLEManifestCheckInFlight = false;
+const hrrrOpacityTargets = new Map(HRRR_ALL_LAYER_CONFIGS.map(config => [
+    config.layer,
+    createLightningOpacityTarget(config.layer, 1,
+        () => hrrrTLEReady && hrrrGuidanceFreshness(config).available)
+]));
 
 // RRFS and pooled HRRR/RRFS inherit the exact HRRR product/menu definitions.
 const flashFloodSuites = [
@@ -2398,10 +2405,24 @@ async function fetchWPCData() {
         if (eroFeatures.length > 0) eroLayer.addData(eroFeatures);
         if (mpdFeatures.length > 0) mpdLayer.addData(mpdFeatures);
     } catch (error) { console.error("Error fetching WPC GeoJSON:", error); }
+    finally { pruneExpiredMPDs(); }
+}
+
+function pruneExpiredMPDs() {
+    const now = Date.now();
+    mpdLayer.eachLayer(layer => {
+        const validEnd = Date.parse(layer?.feature?.properties?.valid_end_utc || '');
+        if (Number.isFinite(validEnd) && validEnd <= now) mpdLayer.removeLayer(layer);
+    });
 }
 
 fetchWPCData();
 setInterval(fetchWPCData, 5 * 60 * 1000); 
+setInterval(pruneExpiredMPDs, 30000);
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) pruneExpiredMPDs();
+});
+window.addEventListener('focus', pruneExpiredMPDs);
 
 // --- RAP MESOANALYSIS LAYERS ---
 const rapBounds = [[16.281, -139.856], [55.481, -57.373]]; 
@@ -2503,6 +2524,8 @@ const nwmLayer = L.imageOverlay(
     soilPlaceholderBounds,
     {zIndex: 10, opacity: 0, interactive: false}
 );
+const nwmOpacityTarget = createLightningOpacityTarget(nwmLayer, 1,
+    () => !!nwmMetadata && !NWMFreshness.state(nwmMetadata).hidden);
 
 const sportLayer = L.imageOverlay(
     SPORT_IMAGE_URL,
@@ -5246,6 +5269,19 @@ function applyLightningFreshnessState() {
     updateLightningCastTimeBox();
 }
 
+async function fetchLightningJSON(url) {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), LIGHTNING_METADATA_TIMEOUT_MS);
+    try {
+        const response = await fetch(url, {cache: 'no-store', signal: controller.signal});
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        // Keep the deadline active while receiving and parsing the body too.
+        return await response.json();
+    } finally {
+        window.clearTimeout(timer);
+    }
+}
+
 function glmCompletenessText(metadata) {
     if (!metadata) return 'Completeness unavailable';
     if (metadata.product_role === 'controlled_mosaic') {
@@ -5619,9 +5655,7 @@ async function fetchGLMMetadata(configs = GLM_LAYER_CONFIGS, options = {}) {
     const requireComplete = Boolean(options?.requireComplete);
     const cacheToken = Date.now();
     const results = await Promise.allSettled(configs.map(async config => {
-        const response = await fetch(`${config.metadataUrl}?t=${cacheToken}`, {cache: 'no-store'});
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const metadata = await response.json();
+        const metadata = await fetchLightningJSON(`${config.metadataUrl}?t=${cacheToken}`);
         return prepareGLMRasterMetadata(config, metadata);
     }));
 
@@ -5679,9 +5713,7 @@ function waitForGLMRefresh(milliseconds) {
 }
 
 async function fetchGLMManifest() {
-    const response = await fetch(`${GLM_MANIFEST_URL}?t=${Date.now()}`, {cache: 'no-store'});
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const manifest = await response.json();
+    const manifest = await fetchLightningJSON(`${GLM_MANIFEST_URL}?t=${Date.now()}`);
     if (!manifest || manifest.metadata_mode !== 'glm_dashboard_v1' || !manifest.window_end_utc) {
         throw new Error('Invalid GLM manifest');
     }
@@ -5804,16 +5836,28 @@ function lightningCastRasterUrl(metadata) {
 function preloadLightningCastImage(url) {
     return new Promise((resolve, reject) => {
         const image = new Image();
-        image.onload = () => resolve(url);
-        image.onerror = () => reject(new Error('LightningCast raster failed to preload'));
+        let settled = false;
+        let timer;
+        const finish = error => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            image.onload = null;
+            image.onerror = null;
+            if (error) reject(error); else resolve(url);
+        };
+        image.onload = () => finish();
+        image.onerror = () => finish(new Error('LightningCast raster failed to preload'));
+        timer = window.setTimeout(
+            () => finish(new Error('LightningCast raster preload timed out')),
+            LIGHTNING_IMAGE_TIMEOUT_MS
+        );
         image.src = url;
     });
 }
 
 async function fetchLightningCastMetadata({expectedScanTime = null} = {}) {
-    const response = await fetch(`${LIGHTNINGCAST_METADATA_URL}?t=${Date.now()}`, {cache: 'no-store'});
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const metadata = await response.json();
+    const metadata = await fetchLightningJSON(`${LIGHTNINGCAST_METADATA_URL}?t=${Date.now()}`);
     const validated = validateLightningCastMetadata(metadata, expectedScanTime);
     const rasterUrl = lightningCastRasterUrl(metadata);
     await preloadLightningCastImage(rasterUrl);
@@ -5894,9 +5938,7 @@ function waitForLightningCastRefresh(milliseconds) {
 }
 
 async function fetchLightningCastManifest() {
-    const response = await fetch(`${LIGHTNINGCAST_MANIFEST_URL}?t=${Date.now()}`, {cache: 'no-store'});
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const manifest = await response.json();
+    const manifest = await fetchLightningJSON(`${LIGHTNINGCAST_MANIFEST_URL}?t=${Date.now()}`);
     if (
         !manifest ||
         manifest.manifest_mode !== 'lightningcast_dashboard_manifest_v1' ||
@@ -6026,17 +6068,14 @@ async function fetchHRRRTLEMetadata({expectedCycle = null, expectedHRRRCycle = n
     // Preload the entire synchronized package before swapping any layer URL.
     await Promise.all(urls.map(preloadDashboardRaster));
 
-    HRRR_ALL_LAYER_CONFIGS.forEach((config, index) => {
-        const currentOpacity = Number(config.layer.options?.opacity);
-        config.layer.setBounds(metadata.bounds);
-        config.layer.setUrl(urls[index]);
-        config.layer.setOpacity(
-            (hrrrTLEReady || currentOpacity>0) && Number.isFinite(currentOpacity) ? currentOpacity : 1.0
-        );
-    });
-
     hrrrTLEMetadata = metadata;
     hrrrTLEReady = true;
+    HRRR_ALL_LAYER_CONFIGS.forEach((config, index) => {
+        config.layer.setBounds(metadata.bounds);
+        config.layer.setUrl(urls[index]);
+        hrrrOpacityTargets.get(config.layer).sync();
+    });
+
     updateHRRRDiagnosticTimeBox();
     updateHRRRTLETimeBox();
     if (typeof updateLegends === 'function') updateLegends();
@@ -6089,7 +6128,28 @@ async function refreshHRRRTLEFromManifest({forceMetadata = false} = {}) {
         return false;
     } finally {
         hrrrTLEManifestCheckInFlight = false;
+        applyHRRRFreshnessState();
     }
+}
+
+function hrrrGuidanceFreshness(config, metadata = hrrrTLEMetadata, now = Date.now()) {
+    const diagnostic = HRRR_DIAGNOSTIC_LAYER_CONFIGS.includes(config);
+    const start = Date.parse(diagnostic ? metadata?.hrrr_diagnostic_valid_start_utc : metadata?.common_valid_start_utc);
+    const end = Date.parse(diagnostic ? metadata?.hrrr_diagnostic_valid_end_utc : metadata?.common_valid_end_utc);
+    const validTime = Number.isFinite(start) && Number.isFinite(end) && end > start;
+    return {available: validTime && now < end, expired: validTime && now >= end, validTime};
+}
+
+function applyHRRRFreshnessState() {
+    hrrrOpacityTargets.forEach(target => target.sync());
+    updateHRRRDiagnosticTimeBox();
+    updateHRRRTLETimeBox();
+}
+
+function hrrrGuidanceStatusHTML(config, metadata) {
+    const state = hrrrGuidanceFreshness(config, metadata);
+    if (state.available) return '';
+    return `<span style="color:#ff8a80;font-weight:bold;">${state.expired ? 'EXPIRED' : 'VALID TIME UNAVAILABLE'} — guidance hidden</span><br>`;
 }
 
 function formatHRRRTLEUTC(value) {
@@ -6115,6 +6175,7 @@ function formatHRRRDiagnosticTimeBox(config, metadata) {
 
     return `
         <strong>${config.label}</strong><br>
+        ${hrrrGuidanceStatusHTML(config, metadata)}
         <span style="color:#4fc3f7;font-weight:bold;">Latest HRRR: ${formatHRRRTLEUTC(metadata.latest_hrrr_diagnostic_cycle_utc)}</span><br>
         <span style="color:#ffeb3b;">Valid: ${formatHRRRTLEUTC(metadata.hrrr_diagnostic_valid_start_utc)} — ${formatHRRRTLEUTC(metadata.hrrr_diagnostic_valid_end_utc)}</span><br>
         <span style="font-size:0.82em;color:#d0d0d0;">f${String(metadata.hrrr_diagnostic_fxx_start || 1).padStart(2,'0')}–f${String(metadata.hrrr_diagnostic_fxx_end || 12).padStart(2,'0')} | FFG: ${formatHRRRTLEUTC(metadata.hrrr_diagnostic_ffg_analysis_utc)} (age ${Number(metadata.hrrr_diagnostic_ffg_age_hours).toFixed(1)} h) | ${metadata.neighborhood_km} km neighborhood</span>
@@ -6174,6 +6235,7 @@ function formatHRRRTLETimeBox(config, metadata) {
 
     return `
         <strong>${config.label}</strong><br>
+        ${hrrrGuidanceStatusHTML(config, metadata)}
         <span style="color:#4fc3f7;font-weight:bold;">HRRR anchor: ${formatHRRRTLEUTC(metadata.latest_cycle_utc)} | ${metadata.members_available}/6 cycles</span><br>
         <span style="color:#ffeb3b;">Valid: ${hrrrTLELayerValidText(config, metadata)}</span><br>
         <span style="font-size:0.82em;color:#d0d0d0;">FFG: ${formatHRRRTLEUTC(metadata.ffg_analysis_utc)} (age ${Number(metadata.ffg_age_hours).toFixed(1)} h) | ${metadata.neighborhood_km} km neighborhood</span>
@@ -6249,7 +6311,9 @@ function buildHRRRTLELegendHTML(config) {
         ].map(([label, color]) => ({label, color}));
         return hrrrTLELegendShell(
             config.label,
-            'Median of member 40-km neighborhood-maximum QPF / FFG ratios',
+            config.key === 'hrrr_max_ratio' || config.diagnostic
+                ? 'Maximum 40-km neighborhood QPF / FFG ratio; 1/3/6-h durations'
+                : 'Median of member 40-km neighborhood-maximum QPF / FFG ratios',
             hrrrTLEDiscreteRows(bins, 3),
             'Values <0.75 are transparent.'
         );
@@ -6302,8 +6366,11 @@ function buildHRRRTLELegendHTML(config) {
 }
 
 function checkHRRRTLEUpdatesNow() {
+    applyHRRRFreshnessState();
     refreshHRRRTLEFromManifest();
 }
+
+window.setInterval(applyHRRRFreshnessState, 30000);
 
 window.setInterval(() => {
     if (!document.hidden) checkHRRRTLEUpdatesNow();
@@ -6320,7 +6387,7 @@ function refreshNWMFreshness() {
     const state = NWMFreshness.state(nwmMetadata);
     nwmLayerReady = !!nwmMetadata && !state.hidden;
     nwmValidTime = state.text;
-    nwmLayer.setOpacity(nwmLayerReady ? 1 : 0);
+    nwmOpacityTarget.sync();
     const timeBox = document.getElementById('nwm-time-box');
     if (timeBox) {
         timeBox.innerHTML = '<strong>NWM 0-40cm Soil Saturation</strong><br>';
@@ -7829,6 +7896,7 @@ map.on('overlayadd', function(eventLayer) {
     }
 
     if (HRRR_DIAGNOSTIC_CONFIG_BY_NAME.has(eventLayer.name)) {
+        hrrrOpacityTargets.get(HRRR_DIAGNOSTIC_CONFIG_BY_NAME.get(eventLayer.name).layer).sync();
         if (hrrrDiagnosticsTimeBox) {
             hrrrDiagnosticsTimeBox.innerHTML = formatHRRRDiagnosticTimeBox(
                 HRRR_DIAGNOSTIC_CONFIG_BY_NAME.get(eventLayer.name),
@@ -7840,6 +7908,7 @@ map.on('overlayadd', function(eventLayer) {
     }
 
     if (HRRR_TLE_CONFIG_BY_NAME.has(eventLayer.name)) {
+        hrrrOpacityTargets.get(HRRR_TLE_CONFIG_BY_NAME.get(eventLayer.name).layer).sync();
         if (hrrrTLETimeBox) {
             hrrrTLETimeBox.innerHTML = formatHRRRTLETimeBox(
                 HRRR_TLE_CONFIG_BY_NAME.get(eventLayer.name),
@@ -7865,6 +7934,7 @@ map.on('overlayadd', function(eventLayer) {
     }
 
     if (eventLayer.name === 'NWM Soil Saturation (0-40cm)') {
+        refreshNWMFreshness();
         fetchNWMMetadata();
 
         if (nwmTimeBox) {
@@ -8286,7 +8356,7 @@ const dashboardSections = [
                 id: 'nwm-soil',
                 title: 'NWM · Soil Saturation',
                 layers: [
-                    {id: 'nwm-soilsat', label: 'NWM Soil Saturation (0-40cm)', layer: nwmLayer, kind: 'raster'}
+                    {id: 'nwm-soilsat', label: 'NWM Soil Saturation (0-40cm)', layer: nwmLayer, opacityTarget: nwmOpacityTarget, kind: 'raster'}
                 ]
             },
             {
@@ -8432,6 +8502,7 @@ const dashboardSections = [
             id: config.id,
             label: config.label,
             layer: config.layer,
+            opacityTarget: hrrrOpacityTargets.get(config.layer),
             kind: 'raster',
             keywords: config.keywords
         }))
@@ -8449,6 +8520,7 @@ const dashboardSections = [
                     .filter(config => config.group === 'Core FFG Guidance')
                     .map(config => ({
                         id: config.id, label: config.label, layer: config.layer,
+                        opacityTarget: hrrrOpacityTargets.get(config.layer),
                         kind: 'raster', keywords: config.keywords
                     }))
             },
@@ -8459,6 +8531,7 @@ const dashboardSections = [
                     .filter(config => config.group === 'Heavy Rain / Persistence')
                     .map(config => ({
                         id: config.id, label: config.label, layer: config.layer,
+                        opacityTarget: hrrrOpacityTargets.get(config.layer),
                         kind: 'raster', keywords: config.keywords
                     }))
             },
@@ -8469,6 +8542,7 @@ const dashboardSections = [
                     .filter(config => config.group === 'Timing / Evolution')
                     .map(config => ({
                         id: config.id, label: config.label, layer: config.layer,
+                        opacityTarget: hrrrOpacityTargets.get(config.layer),
                         kind: 'raster', keywords: config.keywords
                     }))
             }

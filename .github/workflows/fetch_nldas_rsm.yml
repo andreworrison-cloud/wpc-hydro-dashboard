@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: nldas-rsm-update
@@ -19,8 +19,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -42,13 +40,6 @@ jobs:
             eccodes eccodeslib
           python -m eccodes selfcheck
 
-      - name: Restore current NLDAS-2 RSM snapshot
-        run: |
-          python tools/publish_pages_snapshot.py restore \
-            --branch pages-live \
-            --path static/nldas_rsm_0_10cm.png \
-            --path static/nldas_rsm_0_100cm.png \
-            --path static/nldas_rsm_metadata.json
       - name: Generate NLDAS-2 RSM products
         run: python fetch_nldas_rsm.py
 
@@ -61,15 +52,4 @@ jobs:
             static/nldas_rsm_0_100cm.png
             static/nldas_rsm_metadata.json
           if-no-files-found: error
-          retention-days: 14
-
-      - name: Publish NLDAS-2 RSM products to pages-live
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          python tools/publish_pages_snapshot.py publish \
-            --branch pages-live \
-            --message "Automated update: NLDAS-2 Noah RSM" \
-            --path static/nldas_rsm_0_10cm.png \
-            --path static/nldas_rsm_0_100cm.png \
-            --path static/nldas_rsm_metadata.json
+          retention-days: 2

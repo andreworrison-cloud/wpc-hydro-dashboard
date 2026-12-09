@@ -37,6 +37,7 @@ on:
       - '.github/workflows/fetch_nwm.yml'
       - 'tools/validate_model_package.py'
       - 'tools/publish_pages_snapshot.py'
+      - 'tools/test_pages_snapshot.py'
       - 'tools/gdi/**'
       - 'tools/publish_gdi.py'
       - 'index.html'
@@ -66,6 +67,7 @@ on:
       - 'tools/test_mrms_rala_health.py'
       - 'tools/test_rala_freshness.cjs'
       - 'tools/test_lightning_freshness.cjs'
+      - 'tools/test_dashboard_resilience.cjs'
       - 'fetch_mrms_winter_type.py'
       - 'winter_precip.py'
       - 'winter_precip_display.js'
@@ -109,6 +111,7 @@ on:
       - '.github/workflows/fetch_nwm.yml'
       - 'tools/validate_model_package.py'
       - 'tools/publish_pages_snapshot.py'
+      - 'tools/test_pages_snapshot.py'
       - 'tools/gdi/**'
       - 'tools/publish_gdi.py'
       - 'index.html'
@@ -138,6 +141,7 @@ on:
       - 'tools/test_mrms_rala_health.py'
       - 'tools/test_rala_freshness.cjs'
       - 'tools/test_lightning_freshness.cjs'
+      - 'tools/test_dashboard_resilience.cjs'
       - 'fetch_mrms_winter_type.py'
       - 'winter_precip.py'
       - 'winter_precip_display.js'
@@ -192,6 +196,7 @@ jobs:
           node tools/test_radar_playback.cjs
           node tools/test_rala_freshness.cjs
           node tools/test_lightning_freshness.cjs
+          node tools/test_dashboard_resilience.cjs
 
       - name: Check MRMS RALA Python syntax
         run: python -m py_compile fetch_mrms_rala.py fetch_mrms_rala_loop.py tools/validate_mrms_rala.py tools/validate_mrms_rala_loop.py
@@ -227,6 +232,9 @@ jobs:
 
       - name: Check disposable cache retention
         run: python tools/test_cache_budget.py
+
+      - name: Check Pages payload and live-data preservation
+        run: python tools/test_pages_snapshot.py
 
       - name: Check model-data Python syntax
         run: |
