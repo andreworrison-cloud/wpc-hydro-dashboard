@@ -1,4 +1,5 @@
-/* Pure display contract. Reevaluate with wall-clock time, even without new metadata. */
+/* Browser dependency loaded by index.html; keep this file in Pages snapshots.
+ * Reevaluate with wall-clock time, even without new metadata. */
 function ffgDisplayState(metadata, now = Date.now()) {
     const a = metadata?.active, p = metadata?.policy;
     const unavailable = {state: 'unavailable', visible: false, label: 'Unavailable — no validated guidance'};

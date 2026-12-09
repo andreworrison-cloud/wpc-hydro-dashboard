@@ -16,8 +16,9 @@ publishes to the operational dashboard.
 
 Every Pages snapshot now omits build tools, source documentation, and historical
 review copies. Those records remain in `main`. The audited prior deployment
-contained 279 such files totaling 12,532,451 bytes. The state-border fallback at
-`review/vendor/us-states.json` is deliberately retained, as are all nine enduring
+contained 278 such files totaling 12,530,816 bytes. The state-border fallback at
+`review/vendor/us-states.json` and RFC FFG browser helper at
+`tools/rfc_ffg_display.js` are deliberately retained, as are all nine enduring
 NRCS, NLCD, and NLDAS-3 geospatial assets. Local caches and compiled Python files
 cannot enter a full-source Pages publication.
 
@@ -56,6 +57,9 @@ space.
   and when the tab returns to focus, including during failed or stalled refreshes.
 
 ## Regression coverage
+
+Before publication, the publisher verifies that every local script and stylesheet
+referenced by `index.html` exists in the final snapshot.
 
 The interface workflow runs `tools/test_pages_snapshot.py` and
 `tools/test_dashboard_resilience.cjs` in addition to its existing checks. These

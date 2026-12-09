@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import glob
+from html.parser import HTMLParser
 import os
 from pathlib import Path
 import shutil
@@ -21,6 +22,7 @@ import subprocess
 import tarfile
 import tempfile
 import time
+from urllib.parse import urlsplit
 
 DEFAULT_BRANCH = "pages-live"
 MAX_SNAPSHOT_BYTES = 512 * 1024 * 1024
@@ -54,6 +56,8 @@ def is_pages_deployable(path: str) -> bool:
     """Keep browser inputs, excluding reviewed development and retired assets."""
     rel = safe_rel(path)
     parts = Path(rel).parts
+    if rel in {"review/vendor/us-states.json", "tools/rfc_ffg_display.js"}:
+        return True
     if any(part in {"__pycache__", ".cache", ".pytest_cache", ".openai"} for part in parts):
         return False
     if Path(rel).suffix in {".pyc", ".pyo", ".log"}:
@@ -61,7 +65,7 @@ def is_pages_deployable(path: str) -> bool:
     if parts[0] in {".git", ".github", "tools", "docs"}:
         return False
     if parts[0] == "review":
-        return rel == "review/vendor/us-states.json"
+        return False
     if rel.startswith(("static/mrms_rala/", "static/nldas_rsm_")):
         return False
     if len(parts) == 1:
@@ -71,6 +75,39 @@ def is_pages_deployable(path: str) -> bool:
             # Conventional public text endpoints are not build documentation.
             return rel in {"robots.txt", "ads.txt", "humans.txt"}
     return True
+
+
+def browser_dependencies(index_html: str) -> list[str]:
+    """Read the actual page's local script and stylesheet dependencies."""
+    class Dependencies(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.paths = set()
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            value = attrs.get("src") if tag == "script" else None
+            if tag == "link" and "stylesheet" in attrs.get("rel", "").lower().split():
+                value = attrs.get("href")
+            if not value:
+                return
+            url = urlsplit(value)
+            if not url.scheme and not url.netloc and url.path and not url.path.startswith("/"):
+                self.paths.add(safe_rel(url.path))
+
+    parser = Dependencies()
+    parser.feed(index_html)
+    return sorted(parser.paths)
+
+
+def validate_browser_dependencies(root: Path) -> None:
+    index = root / "index.html"
+    if not index.is_file():
+        return
+    missing = [path for path in browser_dependencies(index.read_text())
+               if not (root / path).is_file()]
+    if missing:
+        raise ValueError("Pages snapshot is missing required browser assets: " + ", ".join(missing))
 
 
 def prune_deployment_files(root: Path) -> tuple[list[str], int]:
@@ -272,6 +309,7 @@ def publish(repo: Path, branch: str, specs: list[str], message: str, full_source
                         f"{branch}: removed {len(removed)} development/retired files "
                         f"({removed_bytes} bytes) from the deployment snapshot", flush=True,
                     )
+                validate_browser_dependencies(target)
 
             size = snapshot_bytes(target)
             if size > MAX_SNAPSHOT_BYTES:

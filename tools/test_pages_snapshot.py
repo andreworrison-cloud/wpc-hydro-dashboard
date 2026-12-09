@@ -32,6 +32,7 @@ KEEP = {
     ".nojekyll": "",
     "robots.txt": "User-agent: *",
     "review/vendor/us-states.json": "state border fallback",
+    "tools/rfc_ffg_display.js": "RFC FFG browser helper",
     "static/nldas3_static_metadata.json": "soil geography",
     "static/nrcs_hsg.png": "hydrologic soils",
     "static/nlcd_impervious.png": "impervious surface",
@@ -77,6 +78,27 @@ def commit(root, message):
 
 
 class PagesSnapshotTests(unittest.TestCase):
+    def test_actual_dashboard_dependencies_are_deployable(self):
+        root = Path(__file__).resolve().parents[1]
+        required = pages.browser_dependencies((root / "index.html").read_text())
+        self.assertIn("tools/rfc_ffg_display.js", required)
+        self.assertIn("app.js", required)
+        self.assertIn("style.css", required)
+        for path in required:
+            self.assertTrue((root / path).is_file(), path)
+            self.assertTrue(pages.is_pages_deployable(path), path)
+        pages.validate_browser_dependencies(root)
+
+    def test_missing_browser_dependency_stops_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            write(root, {"index.html": '<script src="tools/rfc_ffg_display.js?v=h5-v1"></script>'})
+            with self.assertRaisesRegex(ValueError, "tools/rfc_ffg_display.js"):
+                pages.validate_browser_dependencies(root)
+            write(root, {"tools/rfc_ffg_display.js": "RFC display helper"})
+            pages.prune_deployment_files(root)
+            pages.validate_browser_dependencies(root)
+
     def test_source_deletions_preserve_live_owned_products(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, live = Path(tmp) / "source", Path(tmp) / "live"
