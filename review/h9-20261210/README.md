@@ -10,6 +10,8 @@
 
 **Charlotte–Mecklenburg six-shift trial completed:** [Open the desk replay and case verification](charlotte-shifts/README.md). Continuous one- and three-hour rainfall showed accumulation after a recent burst disappeared, but did not reliably rank the next hour’s creek rises. A separate June flood underscores the need for actual receipt clocks before evaluating lead.
 
+**Prospective wet-weather trial:** [Receipt clocks, frozen Charlotte shift, and initial numerical observations](receipt-trial/README.md). Verify the first locally usable radar field and RFC guidance separately from the product valid time. The December 14 06–12Z shift is forecast-selected; outcomes are pending.
+
 ## Four basins at 00Z: where is the ground sensitive?
 
 [View the basin maps](wetness/h9-basin-components.png) · [Data, coverage, and reproducible methods](wetness/README.md) · [Independent NWM cross-check](wetness/matched_nwm.json)

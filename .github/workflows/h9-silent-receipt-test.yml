@@ -1,0 +1,74 @@
+name: H9 bounded research receipt test
+on:
+  push:
+    branches: [research/h9-forecast-surplus-20261210]
+    paths: [review/h9-20261210/receipt-trial/runner/launch.json]
+permissions:
+  contents: read
+concurrency:
+  group: h9-receipt-research-${{ github.sha }}
+  cancel-in-progress: false
+env:
+  TRIAL: review/h9-20261210/receipt-trial
+jobs:
+  observe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 335
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: review/h9-20261210/receipt-trial
+      - name: Install numerical reader
+        run: |
+          if ! /usr/bin/python3 -c 'from osgeo import gdal; import numpy'; then
+            sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-gdal python3-numpy
+          fi
+      - name: Observe first segment
+        run: /usr/bin/python3 "$TRIAL/runner/run.py" --state "$RUNNER_TEMP/h9-state" --launch "$TRIAL/runner/launch.json" --leg 1
+      - name: Prepare checkpoint
+        if: always()
+        run: tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/h9-state.tar.gz" h9-state
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h9-silent-first-${{ github.run_id }}
+          path: ${{ runner.temp }}/h9-state.tar.gz
+          retention-days: 10
+          if-no-files-found: error
+  finish:
+    needs: observe
+    if: ${{ always() && needs.observe.result != 'cancelled' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 320
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: review/h9-20261210/receipt-trial
+      - uses: actions/download-artifact@v4
+        with:
+          name: h9-silent-first-${{ github.run_id }}
+          path: ${{ runner.temp }}/h9-checkpoint
+      - name: Restore this run's checkpoint
+        run: tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/h9-checkpoint/h9-state.tar.gz"
+      - name: Install numerical reader
+        run: |
+          if ! /usr/bin/python3 -c 'from osgeo import gdal; import numpy'; then
+            sudo apt-get -qq update && sudo apt-get install -y --no-install-recommends python3-gdal python3-numpy
+          fi
+      - name: Observe second segment
+        run: /usr/bin/python3 "$TRIAL/runner/run.py" --state "$RUNNER_TEMP/h9-state" --launch "$TRIAL/runner/launch.json" --leg 2
+      - name: Summarize actual clocks and preserve the ledger
+        if: always()
+        run: |
+          python3 "$TRIAL/report/summarize.py" --state "$RUNNER_TEMP/h9-state" --out "$RUNNER_TEMP/h9-state/report"
+          tar -C "$RUNNER_TEMP" -czf "$RUNNER_TEMP/h9-receipts.tar.gz" h9-state
+          cat "$RUNNER_TEMP/h9-state/report/summary.md" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h9-silent-final-${{ github.run_id }}
+          path: ${{ runner.temp }}/h9-receipts.tar.gz
+          retention-days: 10
+          if-no-files-found: error
