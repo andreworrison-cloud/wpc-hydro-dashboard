@@ -2,6 +2,8 @@
 
 **What is operational.** Dashboard Utilities → Map Reference Overlays → **River Forecast Center (RFC) Boundaries** is the reference-layer change ([PR 41](https://github.com/andreworrison-cloud/wpc-hydro-dashboard/pull/41)). [Compare basemaps](rfc-overlay-review.jpg) or inspect the [live browser check](rfc-live-verification.json). The research below does not create dashboard layers, scores, alarms, or scheduled jobs.
 
+**Atlanta replay completed:** [Read the case and open the desk replay](atlanta/README.md). Antecedent data, two pre-impact forecast cycles, time-stamped MRMS rainfall and FLASH, two USGS gauges and NWS warnings are paired with ten verified report locations. The display keeps H9 visible for negative forecast surplus.
+
 ## Four basins at 00Z: where is the ground sensitive?
 
 [View the basin maps](wetness/h9-basin-components.png) · [Data, coverage, and reproducible methods](wetness/README.md) · [Independent NWM cross-check](wetness/matched_nwm.json)
@@ -31,7 +33,7 @@ Read the [independent MRMS and gauge evidence](forecast-surplus/observations/REA
 
 ## Next desk experiment and promotion criteria
 
-1. Replay the [Atlanta December 4 flood reports](forecast-surplus/observations/atlanta_seed.csv) against disjoint pre-event forecast cycles, with a nearby comparable heavy-rain area whose hydrologic response can be checked. The selected event has independent time and location evidence. Include windows in which little or no rapid response is documented only with defensible observation coverage. Record event type and timing from reports and gauge rise; absence of reports alone cannot establish a non-event. Keep honest misses, including model-QPF misses. Freeze the data as they were available to the desk.
-2. Build a regional three-panel timeline: pre-rain susceptibility components, observed 15–60 min rain rates, and forecast surplus/arrival windows. For a short-fuse example, prioritize contributing small basins over an HUC8-wide highlight. Add burn severity and derived runoff/drainage attributes only where numerical source and coverage are known.
+1. The [December 4 Atlanta replay](atlanta/README.md) is complete. The next comparison should pair another urban flood with similarly wet drainages that have independent evidence of a smaller response. Do not use lack of reports as a non-event label.
+2. The Atlanta review now includes a three-panel desk timeline. Reuse that layout and the age of the last observed rainfall burst in the next independent case. For a short-fuse example, prioritize contributing small basins over an HUC8-wide highlight. Add burn severity and derived runoff/drainage attributes only where numerical source and coverage are known.
 3. Test whether the components add value beyond rainfall-only and RFC guidance, across wet rural, urban and steep/post-fire settings. Track time to first cue, misses, false cues per shift, spatial displacement and missing coverage. Keep separate inputs for antecedent sensitivity and rainfall triggering so a model QPF miss cannot erase meaningful ground sensitivity.
 4. In a silent desk trial, log cues with source ages, trigger, footprint, lead time and expiry. Decide publish/hide thresholds, persistence, and alert burden from replay and desk feedback. Promote only after review, with atomic updates, explicit expiry and one scheduler. NASA's [NLDAS-3 status](https://ldas.gsfc.nasa.gov/nldas/v3) identifies forcing as available and land states as expected; H9 can be evaluated now without treating forcing as soil moisture.
