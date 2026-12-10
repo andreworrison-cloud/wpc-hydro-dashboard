@@ -5,6 +5,7 @@ import argparse, datetime as dt, hashlib, io, json, os, re, sqlite3, tempfile
 from pathlib import Path
 from email.utils import parsedate_to_datetime
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 import numpy as np
 from osgeo import gdal, osr
 
@@ -13,6 +14,7 @@ HERE=Path(__file__).resolve().parent
 SOURCE='https://ftp-wpc.ncep.noaa.gov/workoff/ffg/'
 DOMAINS={'charlotte':(-81.15,34.90,-80.50,35.55),'st_louis':(-90.59,38.40,-90.07,38.90)}
 DUR=(1,3,6)
+FULL_CHECK_MINUTES=15
 def now(): return dt.datetime.now(dt.timezone.utc)
 def stamp(t): return t.astimezone(dt.timezone.utc).isoformat(timespec='microseconds').replace('+00:00','Z')
 def parse(s): return dt.datetime.fromisoformat(s.replace('Z','+00:00'))
@@ -29,13 +31,38 @@ def atomic(path,b):
         os.replace(f,path)
     finally:
         Path(f).unlink(missing_ok=True)
-def get(url,cap):
-    requested=stamp(now())
-    with urlopen(Request(url,headers={'User-Agent':'WPC-H9-silent-receipt-trial/2','Cache-Control':'no-cache'}),timeout=18) as r:
-        req(r.status==200 and r.geturl()==url,'unexpected status or distribution origin')
-        b=r.read(cap+1); ended=stamp(now());req(0<len(b)<=cap,'empty or oversized response')
-        if r.headers.get('Content-Length'): req(int(r.headers['Content-Length'])==len(b),'incomplete response')
-        return b,dict(url=url,requested_utc=requested,received_utc=ended,bytes=len(b),sha256=sha(b),http_status=r.status,source_last_modified=r.headers.get('Last-Modified'),source_etag=r.headers.get('ETag'),server_date=r.headers.get('Date'))
+def get(url,cap,conditional=None):
+    requested=stamp(now());headers={'User-Agent':'WPC-H9-silent-receipt-trial/2','Cache-Control':'no-cache',**(conditional or {})}
+    try: response=urlopen(Request(url,headers=headers),timeout=18)
+    except HTTPError as exc:
+        if exc.code!=304 or not conditional: raise
+        response=exc
+    with response as r:
+        req(r.geturl()==url and (r.status==200 or bool(conditional) and r.status==304),'unexpected status or distribution origin')
+        b=r.read(cap+1);ended=stamp(now())
+        req(len(b)<=cap,'oversized response')
+        if r.status==200:
+            req(b,'empty response')
+            if r.headers.get('Content-Length'): req(int(r.headers['Content-Length'])==len(b),'incomplete response')
+        else: req(not b,'304 contained a body')
+        return b,dict(url=url,requested_utc=requested,received_utc=ended,bytes=len(b),sha256=sha(b) if r.status==200 else None,http_status=r.status,body_received=r.status==200,conditional=conditional or {},source_last_modified=r.headers.get('Last-Modified'),source_etag=r.headers.get('ETag'),server_date=r.headers.get('Date'))
+def strong_etag(t):
+    return bool(t and re.fullmatch(r'"[!#-~]+"',t))
+def intact(state,payload):
+    try:
+        return set(payload['crops'])==set(DOMAINS) and all(sha((state/c['path']).read_bytes())==c['sha256'] for c in payload['crops'].values())
+    except (KeyError,OSError): return False
+def last_full(db,state,name):
+    # Ignore rows on other logical names; reject a failed attempt rather than
+    # reusing a possibly superseded version after its validation failed.
+    for row, in db.execute('SELECT receipt FROM polls ORDER BY started DESC'):
+        q=json.loads(row)
+        if q.get('candidate')!=name: continue
+        if q.get('status') not in ('ok','unavailable'): return None
+        if q.get('http',{}).get('http_status',200)!=200: continue
+        if not intact(state,q): return None
+        return q
+    return None
 def pick(listing,cut):
     names=sorted(set(re.findall(r'href="(5kmffg_(\d{10})\.g2)"',listing.decode('utf8'))))
     names=[(name,dt.datetime.strptime(s,'%Y%m%d%H').replace(tzinfo=dt.timezone.utc)) for name,s in names]
@@ -101,23 +128,37 @@ def observe(state,fetch=get,clock=now,keep_raw=False):
     try:
         listing,l=fetch(SOURCE,2_000_000);out['listing']=l
         (name,snap),selection=pick(listing,parse(l['received_utc']));out.update(selection,candidate=name,snapshot_utc=stamp(snap))
-        raw,m=fetch(SOURCE+name,25_000_000);out['http']=m;out['version_sha256']=m['sha256'];req(sha(raw)==m['sha256'],'body checksum')
+        prior=last_full(db,state,name);cond={};last_http=prior['http'] if prior else {}
+        if prior and not keep_raw and dt.timedelta(0)<=parse(l['received_utc'])-parse(last_http['received_utc'])<dt.timedelta(minutes=FULL_CHECK_MINUTES):
+            if strong_etag(last_http.get('source_etag')): cond={'If-None-Match':last_http['source_etag']}
+            elif last_http.get('source_last_modified'): cond={'If-Modified-Since':last_http['source_last_modified']}
+        url=SOURCE+name
+        raw,m=fetch(url,25_000_000,cond) if cond else fetch(url,25_000_000)
+        out['http']=m
+        if m.get('http_status',200)==304:
+            req(cond and prior and raw==b'' and not m.get('sha256'),'unexpected or invalid 304')
+            bad=(('If-None-Match' in cond and m.get('source_etag')!=cond['If-None-Match']) or ('If-Modified-Since' in cond and m.get('source_last_modified') not in (None,cond['If-Modified-Since'])))
+            if bad:
+                out['conditional_response_before_refetch']=m;raw,m=fetch(url,25_000_000);out['http']=m
+        retrieved=m.get('http_status',200)==200;req(retrieved or m['http_status']==304,'unexpected HTTP response')
+        if retrieved: req(sha(raw)==m['sha256'],'body checksum')
+        version=m['sha256'] if retrieved else prior['version_sha256']
+        out.update(version_sha256=version,validation_method=('full_body_sha256' if retrieved else ('304_strong_etag' if 'If-None-Match' in cond else '304_last_modified')),last_full_body_received_utc=m['received_utc'] if retrieved else last_http['received_utc'])
         if m.get('source_last_modified'):
             mod=parsedate_to_datetime(m['source_last_modified']);req(snap-dt.timedelta(minutes=5)<=mod<=parse(m['received_utc'])+dt.timedelta(minutes=5),'suspicious HTTP modification time')
-        row=db.execute('SELECT received,ready,payload FROM versions WHERE name=? AND sha=?',(name,m['sha256'])).fetchone()
-        if row:
+        row=db.execute('SELECT received,ready,payload FROM versions WHERE name=? AND sha=?',(name,version)).fetchone()
+        if row and intact(state,json.loads(row[2])):
             payload=json.loads(row[2]);first,ready=row[:2]
-            for crop in payload['crops'].values():
-                req(sha((state/crop['path']).read_bytes())==crop['sha256'],'retained crop corrupt')
         else:
+            req(retrieved,'304 cannot repair missing numerical archive')
             payload,crops=decode(raw,snap);payload['crops']={}
             for label,b in crops.items():
                 cid=sha(b);rel='crops/'+cid+'.npz';atomic(state/rel,b)
                 req(sha((state/rel).read_bytes())==cid,'persisted crop checksum')
                 payload['crops'][label]={'path':rel,'sha256':cid,'bytes':len(b)}
-            first=m['received_utc'];ready=stamp(clock())
-            db.execute('INSERT INTO versions VALUES(?,?,?,?,?)',(name,m['sha256'],first,ready,dump(payload)))
-        if keep_raw: atomic(state/'raw'/m['sha256'],raw)
+            first,ready=row[:2] if row else (m['received_utc'],stamp(clock()))
+            db.execute('INSERT OR REPLACE INTO versions VALUES(?,?,?,?,?)',(name,version,first,ready,dump(payload)))
+        if keep_raw and retrieved: atomic(state/'raw'/version,raw)
         samesnap=db.execute('SELECT count(*) FROM versions WHERE name=?',(name,)).fetchone()[0]
         out.update(payload,first_received_utc=first,first_validated_utc=ready,validated_this_poll_utc=ready if row is None else stamp(clock()),new_version=row is None,versions_for_snapshot=samesnap,**fresh(payload,clock()))
         out['domain_usable']={d:out['within_freshness'] and all(x['valid']>=.9*x['total'] for x in w['by_duration'].values()) for d,w in payload['domains'].items()}
@@ -149,7 +190,7 @@ def asof(state,at):
     if not eligible: return result
     _,verified,p=max(eligible,key=lambda t:t[:2]);times=fresh(p,at)
     result.update({k:p[k] for k in ('candidate','snapshot_utc','reference_utc','version_sha256','first_received_utc','first_validated_utc','domains','bands')})
-    result.update(times,last_version_check_utc=verified,crops={k:{**v,'path':'ffg/'+v['path']} for k,v in p['crops'].items()})
+    result.update(times,validation_method=p.get('validation_method','full_body_sha256'),last_full_body_received_utc=p.get('last_full_body_received_utc',p['http']['received_utc']),last_version_check_utc=verified,crops={k:{**v,'path':'ffg/'+v['path']} for k,v in p['crops'].items()})
     for crop in result['crops'].values():
         path=root/crop['path']
         if not path.is_file() or sha(path.read_bytes())!=crop['sha256']:

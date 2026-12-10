@@ -72,4 +72,15 @@ class GateTest(unittest.TestCase):
   orig=summarize(self.root,asof);x=summarize(self.root,asof,pf);self.assertEqual(orig['reported_locations_in_evidence'],0);self.assertEqual(x['reported_locations_in_evidence'],1);self.assertEqual(x['verification_all_approved_pairs'],1);q=next(z for z in x['following_hour_comparisons'] if z.get('usable'));self.assertEqual((q['baseline_cfs'],q['verification_baseline_cfs'],q['following_max_cfs']),(100.,95.,112.));self.assertFalse(q['all_approved']);self.assertTrue(q['verification_all_approved']);self.assertEqual(q['postshift_samples_in_following_hour'],12)
   self.assertIsNone(x['point_comparisons'][0]['desk_clock_utc']);r=x['point_comparisons'][1];self.assertFalse(r['known_by_desk_clock']);self.assertIsNone(r['first_collector_receipt_utc']);self.assertTrue(r['reached']['h3']);self.assertEqual(len(list((self.root/'decision/clocks').glob('*'))),1)
   with self.assertRaises(ValueError):summarize(self.root,t,pf)
+ def test_planned_offslot_and_warmup_excluded(self):
+  from score import saved
+  a=self.end
+  runner=self.root/'runner';runner.mkdir();plan=dict(first_slot_utc=iso(a),last_slot_utc=iso(a+timedelta(minutes=20)),evaluation_start_utc=iso(a+timedelta(minutes=5)),evaluation_end_utc=iso(a+timedelta(minutes=20)));(runner/'plan.json').write_text(json.dumps(plan));beats=[]
+  for mins,out in [(0,1),(5,6),(10,15),(15,16),(15,17),(20,21)]:
+   slot=a+timedelta(minutes=mins);at=a+timedelta(minutes=out);d,_=compute(self.root,at);immutable(saved(self.root,at),d);beats.append(dict(slot_utc=iso(slot),started_utc=iso(slot),decision_utc=iso(at),ended_utc=iso(at)))
+  (runner/'heartbeats.jsonl').write_text(''.join(json.dumps(r)+'\n' for r in beats));asof=a+timedelta(hours=2);pf=self.root/'r.json';ev=[]
+  for mins in [1,7,10,17,21]:
+   t=iso(a+timedelta(minutes=mins));ev.append(dict(domain='charlotte',kind='lsr',key=t,version='a',retrospective_retrieved_utc=iso(asof),payload=dict(id=t,source='test',remark='',event_type='FLASH FLOOD',observed_utc=t,issued_utc=t,lat=35.16,lon=-80.85)))
+  pf.write_text(json.dumps(dict(start_utc=iso(a),end_utc=iso(asof),retrieved_utc=iso(asof),records=ev)));v=summarize(self.root,asof,pf)
+  self.assertEqual(v['actual_desk_clocks'],1);self.assertEqual(v['reported_locations_in_evidence'],3);ons=[z for z in v['point_comparisons'] if z['minutes_before']==0];self.assertEqual([z['desk_clock_utc'] is not None for z in ons],[True,False,False]);self.assertEqual(ons[0]['desk_clock_utc'],iso(a+timedelta(minutes=6)))
 if __name__=='__main__':unittest.main()

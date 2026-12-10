@@ -152,7 +152,20 @@ def main():
     if not (T(0)<e-s<=T(hours=12)) or e+T(hours=1)>at:ap.error('need a completed ≤12h shift, including full following hour')
     if s.second or e.second or s.microsecond or e.microsecond:ap.error('minute-aligned UTC endpoints required')
     if (args.out/'reconciled.json').exists():ap.error('use a new output directory to preserve earlier retrievals')
-    blocked=[(args.state/k).resolve() for k in ['evidence','radar','ffg','decisions']]
+    blocked=[(args.state/k).resolve() for k in ['evidence','radar','ffg','decision','decisions','runner']]
     if any(x==args.out.resolve() or x in args.out.resolve().parents for x in blocked):ap.error('keep reconciled outputs outside the prospective journals')
     j=collect(args.state,s,e,args.out,at);print(canonical(dict(status=j['status'],coverage={d:{k:v for k,v in c.items() if k!='sample_coverage'} for d,c in j['coverage'].items()},errors=j['errors'],out=str(args.out/'reconciled.json'))));return int(j['status']!='ok')
+def check_june_fixture(path):
+    """Run after fetching the separate June 13 2025 illustration. No prospective writes."""
+    d=json.loads(Path(path).read_text());rr=d['records']
+    assert d['start_utc'].startswith('2025-06-13T00:00:00') and d['end_utc'].startswith('2025-06-13T06:00:00')
+    assert not any('first_seen_utc' in r or 'received_utc' in r or 'matched_prospective_first_seen_utc' in r for r in rr)
+    ls=[r['payload'] for r in rr if r['domain']=='charlotte' and r['kind']=='lsr'];ff=[r['payload'] for r in rr if r['domain']=='charlotte' and r['kind']=='ffw']
+    def warned(p,t):
+        pt=ogr.CreateGeometryFromWkt(f"POINT ({p['lon']} {p['lat']})")
+        return any(w['begin_utc']<=t<w['end_utc'] and ogr.CreateGeometryFromJson(canonical(w['geometry'])).Intersects(pt) for w in ff)
+    assert d['status']=='ok' and len(ls)==7 and len(ff)==3 and sum(warned(p,p['observed_utc']) for p in ls)==6 and sum(warned(p,ts(parse(p['observed_utc'])-T(minutes=15))) for p in ls)==2
+    assert sum(p['issued_utc'].startswith('2025-06-13T01:55:') for p in ls)==6 and sum(p['issued_utc'].startswith('2025-06-13T23:10:') for p in ls)==1
+    assert all(d['coverage'][m]['gauge_site_count']==10 for m in DOMAINS)
+    print('PASS: seven reports; six warned at occurrence and two at T-15; three original warning versions; twenty sites; no invented receipt.')
 if __name__=='__main__':raise SystemExit(main())
