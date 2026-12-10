@@ -8639,7 +8639,41 @@ const modelGuidanceRegistry = window.WPCModelGuidance.consolidate(dashboardSecti
 // Independent map-reference overlays. These controls are intentionally kept
 // outside the meteorological/hydrological data registry so they can be combined
 // with any basemap without changing primary data-layer counts or exclusivity.
+// Cartographic lines only. Keep these independent of FFG raster time, layers and opacity.
+const rfcReference = L.layerGroup([], {attribution: 'RFC boundaries: NOAA/NWS'});
+let rfcReferenceStatus = '';
+let rfcReferenceLoading = false;
+function showRFCReferenceStatus(message) {
+    rfcReferenceStatus = message;
+    const node = document.getElementById('rfc-reference-status');
+    if (node) node.textContent = message;
+}
+rfcReference.on('add', async () => {
+    if (rfcReferenceLoading || rfcReference.getLayers().length) return;
+    rfcReferenceLoading = true;
+    showRFCReferenceStatus('Loading boundaries…');
+    try {
+        const response = await fetch('static/rfc-boundaries-20260313.geojson');
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        const data = await response.json();
+        const path = {pane: 'mapReference', interactive: false};
+        const outlines = [
+            L.geoJSON(data, {...path, style: {color: '#162128', weight: 3.6, opacity: 0.95, fill: false}}),
+            L.geoJSON(data, {...path, style: {color: '#ffdf75', weight: 1.6, opacity: 1, fill: false}})
+        ];
+        // A late response can populate the detached group, never add it back to the map.
+        outlines.forEach(outline => rfcReference.addLayer(outline));
+        showRFCReferenceStatus('');
+    } catch (error) {
+        showRFCReferenceStatus('Boundaries unavailable. Toggle off and on to retry.');
+        console.warn('RFC reference boundaries unavailable:', error);
+    } finally {
+        rfcReferenceLoading = false;
+    }
+});
+
 const mapReferenceOverlayConfigs = [
+    {refId: 'rfc-boundaries', label: 'River Forecast Center (RFC) Boundaries', layer: rfcReference, defaultActive: false},
     {refId: 'state-territory-names', label: 'State / Territory Names', layer: wpcStateTerritoryNamesLayer, defaultActive: true},
     {refId: 'major-cities-places', label: 'Major Cities & Places', layer: wpcMajorCitiesPlacesLayer, defaultActive: true},
     {refId: 'major-roads', label: 'Major Roads', layer: wpcMajorRoadsLayer, defaultActive: true},
@@ -8987,6 +9021,14 @@ function renderUtilitySection(container) {
 
         const text = document.createElement('span');
         text.textContent = config.label;
+        if (config.layer === rfcReference) {
+            const status = document.createElement('small');
+            status.id = 'rfc-reference-status';
+            status.setAttribute('role', 'status');
+            status.style.display = 'block';
+            status.textContent = rfcReferenceStatus;
+            text.append(status);
+        }
         row.append(input, text);
         mapReferenceControls.append(row);
     });
