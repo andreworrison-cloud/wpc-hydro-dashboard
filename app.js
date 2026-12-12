@@ -918,6 +918,15 @@ const surfaceSuite = window.SurfaceSuite.create({map,
     onChange: () => updateLegends()
 });
 
+// The optional historical postfire maps may be unavailable independently of the live feeds.
+if (typeof window.createH4 === 'function') {
+    try {
+        h4 = window.createH4({map, onChange: updateLegends});
+    } catch (error) {
+        console.warn('Historical postfire maps unavailable:', error.message);
+    }
+}
+
 // --- AUTO-TOGGLING GEOJSON STATE BORDERS ---
 const whiteBorders = L.geoJSON(null, {
     style: { color: 'rgba(255, 255, 255, 0.8)', weight: 1.5, fillOpacity: 0 },
@@ -8260,15 +8269,6 @@ function enforceExclusiveSurfaceSelection(activeEntry) {
     getAllDashboardLayerEntries().forEach(entry => {
         if (entry !== activeEntry && entry.exclusiveGroup === 'surface-analysis') setDashboardLayerActive(entry, false);
     });
-}
-
-// The optional, historical H4 case must never prevent operational layers from loading.
-if (typeof window.createH4 === 'function') {
-    try {
-        h4 = window.createH4({map, onChange: updateLegends});
-    } catch (error) {
-        console.warn('H4 case unavailable:', error.message);
-    }
 }
 
 const dashboardSections = [

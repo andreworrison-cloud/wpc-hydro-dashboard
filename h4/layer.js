@@ -1,4 +1,4 @@
-/* Experimental, historical H4. No network request until selected. */
+/* Experimental, historical H4. Raster images load on selection only. */
 window.createH4 = function createH4({map,onChange=()=>{},data=window.H4_CASE,embedded=null}) {
   const modes={soil:'Soil burn severity',NBR:'Burn ratio · NBR',NDVI:'Greenness · NDVI',NDMI:'Moisture index · NDMI',NBR2:'Burn ratio 2 · NBR2'};
   const fires={cam:data,east:window.H4_EAST,grizzly:window.H4_GRIZZLY};
@@ -16,7 +16,7 @@ window.createH4 = function createH4({map,onChange=()=>{},data=window.H4_CASE,emb
   const pane='h4Fire', layer=L.layerGroup();
   Object.assign((map.getPane(pane)||map.createPane(pane)).style,{zIndex:'348',pointerEvents:'none'});
   const entry={id:'h4-fire',label:'Burn severity & satellite change',kind:'raster',layer,
-     description:'Colorado · Three 2020 fires · Historical pilot',
+     description:'Colorado · Three 2020 fires · Historical only',
      keywords:'Cameron Peak East Troublesome Grizzly Creek USFS Sentinel-2 BAER soil HLS NBR NDVI NDMI NBR2 wildfire burn scar satellite change Black Hollow Bennett Creek Dry Creek Colorado'};
   const code=hex=>parseInt(hex.slice(1),16);
   const lut=new Map(data.scale.map((c,i)=>[code(c),i-100]));
@@ -37,7 +37,7 @@ window.createH4 = function createH4({map,onChange=()=>{},data=window.H4_CASE,emb
       box.hidden=!enabled();
       box.querySelector('[data-area]').hidden=Object.keys(data.zones).length===1;
       box.querySelector('[data-pair]').hidden=mode==='soil';
-      box.querySelector('[data-info]').innerHTML=state==='ok'?describe():state==='error'?'Map unavailable. Check the file and retry.':'Loading map…';
+      box.querySelector('[data-info]').innerHTML=state==='ok'?describe():state==='error'?'Map unavailable. Retry or select another map.':'Loading map…';
       box.querySelector('[data-retry]').hidden=state!=='error';
     }
     onChange();
@@ -50,9 +50,9 @@ window.createH4 = function createH4({map,onChange=()=>{},data=window.H4_CASE,emb
     if(soil) {
       html+='<div>'+data.archive+'</div><div class="h4-classes">'+names.slice(1).map((s,i)=>'<span><i style="background:'+data.colors[i+1]+'"></i>'+s+'</span>').join('')+'</div>';
     } else {
-      html+='<div>'+pairs[pair]+'</div><div class="h4-bar" style="background:linear-gradient(90deg,'+data.stops.join(',')+')"></div><div class="h4-axis"><span>≤−1</span><span>−0.5</span><span>0</span><span>+0.5</span><span>≥+1</span></div><div class="h4-axis"><span>Lower '+mode+'</span><span>Higher '+mode+'</span></div><div><i style="background:'+data.missing+'"></i>Common-date mask · '+data.sat+'</div>';
+      html+='<div>'+pairs[pair]+'</div><div class="h4-bar" style="background:linear-gradient(90deg,'+data.stops.join(',')+')"></div><div class="h4-axis"><span>≤−1</span><span>−0.5</span><span>0</span><span>+0.5</span><span>≥+1</span></div><div class="h4-axis"><span>Lower '+mode+'</span><span>Higher '+mode+'</span></div><div><i style="background:'+data.missing+'"></i>No shared sample · '+data.sat+'</div>';
     }
-    return html+'<footer>'+(soil?'Preliminary · clear = unclassified or outside.':'Later minus earlier · unitless.<br>Gray = missing within study area.')+'<br>Context only · no flood rating</footer></div>';
+    return html+'<footer>'+(soil?'Preliminary · transparent outside mapped classes.':'Later minus earlier · unitless.<br>Gray = missing on at least one date.')+'<br>Context only · no flood rating</footer></div>';
   }
   function clearPin(){if(pin)map.removeLayer(pin);pin=null;}
   function clearRaster(){

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
+import hashlib
 import json
 import re
 import struct
@@ -35,8 +36,8 @@ mrms_rala_workflow = (ROOT / ".github" / "workflows" / "update_mrms_rala.yml").r
 errors = []
 
 # Current registry total includes all existing dashboard data/config entries,
-# basemaps, and the two validated NASA NLDAS-3 static land-surface layers.
-EXPECTED_LAYER_COUNT = 181
+# basemaps, and the validated land-surface layers and optional H4 historical entry.
+EXPECTED_LAYER_COUNT = 182  # Includes the optional H4 historical layer.
 LIGHTNINGCAST_LAYER_ID = "lightningcast-probability-60min"
 
 # Preserve the exact operational menu order. Dashboard Utilities is rendered
@@ -1280,12 +1281,53 @@ for forbidden in [
     if forbidden in app:
         errors.append(f"Production dashboard still exposes forbidden GLM debug control: {forbidden}")
 
+# H4 ships as an optional, fixed historical collection. Check all choices,
+# including those that won't be requested until the forecaster changes dates.
+h4_base = ROOT / "h4"
+h4_layer = (h4_base / "layer.js").read_text(encoding="utf-8")
+if "...(h4 ? [h4.entry] : [])" not in app or "h4.mount(body)" not in app:
+    errors.append("Missing historical fire entry or controls.")
+for dependency in ("h4/catalog.js", "h4/layer.js", "h4/layer.css"):
+    if dependency not in index:
+        errors.append(f"Missing H4 resource: {dependency}")
+try:
+    cases = {}
+    for line in (h4_base / "catalog.js").read_text(encoding="utf-8").splitlines():
+        name, raw = line.split("=", 1)
+        cases[name] = json.loads(raw.removesuffix(";"))
+    for name, prefix, dates in (("CASE", "", ("21", "22", "diff")),
+                                ("EAST", "ET_", ("22", "23", "diff")),
+                                ("GRIZZLY", "GC_", ("21", "22", "diff"))):
+        fire = cases["window.H4_" + name]
+        indices = ("NBR", "NBR2", "NDVI", "NDMI") if name == "CASE" else ("NBR",)
+        metrics = {i + d for i in indices for d in dates}
+        if fire["prefix"] != prefix or set(fire["dates"]) != set(dates):
+            errors.append(f"Wrong H4 case or date selectors: {name}")
+        for zone, info in fire["zones"].items():
+            if not 0 < info["count"] <= info["total"] or not metrics <= info["med"].keys():
+                errors.append(f"Invalid H4 paired samples: {name}/{zone}")
+        for key in sorted(metrics | {"soil"}):
+            asset = fire["assets"][key]
+            path = prefix + key + ".png"
+            try:
+                data = (h4_base / path).read_bytes()
+            except OSError as exc:
+                errors.append(f"Missing H4 image: {path} ({exc.strerror})")
+                continue
+            if asset["path"] != path or hashlib.sha256(data).hexdigest() != asset["sha"]:
+                errors.append(f"H4 image identity mismatch: {path}")
+            if data[:8] != b"\x89PNG\r\n\x1a\n" or data[16:24] != struct.pack(">II", fire["w"], fire["h"]):
+                errors.append(f"H4 image dimensions or format invalid: {path}")
+except (OSError, ValueError, KeyError, TypeError, struct.error) as exc:
+    errors.append(f"Invalid historical fire catalog or missing asset: {exc}")
+
 # Count both the existing dashboard registry objects, which use
 #   {id: '...', label: ...}
 # and the HRRR diagnostics / HRRR-TLE configuration objects, which use
 #   {id: '...', key: ..., ... label: ...}
 # The key-aware regex counts all 20 HRRR-family layers.
 ids = re.findall(r"\{id: '([a-z0-9-]+)', (?:label:|key:)", app)
+ids.extend(re.findall(r"\{id:\s*'([a-z0-9-]+)',\s*label:", h4_layer))
 duplicates = sorted({item for item in ids if ids.count(item) > 1})
 if duplicates:
     errors.append(f"Duplicate layer ids: {duplicates}")
