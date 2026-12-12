@@ -1,4 +1,5 @@
 let modelGuidanceMenu = null;
+let h4 = null;
 
 // --- POPUP / TOOLTIP PRIORITY ---
 // The full dashboard interface is styled in style.css.
@@ -7734,6 +7735,8 @@ function updateLegends() {
 
     qpeFFG.forEach(x=>{const html=x.legendHTML();if(html)addLegendBlock(html);});
     const surfaceLegend=surfaceSuite.legendHTML();if(surfaceLegend)addLegendBlock(surfaceLegend);
+    const h4Legend = h4?.legendHTML();
+    if (h4Legend) addLegendBlock(h4Legend);
     const tendencyLegend=ffgTendency.legendHTML();if(tendencyLegend)addLegendBlock(tendencyLegend);
     const ffgLegend = rfcFFG.legendHTML();
     if (ffgLegend) addLegendBlock(ffgLegend);
@@ -8259,6 +8262,15 @@ function enforceExclusiveSurfaceSelection(activeEntry) {
     });
 }
 
+// The optional, historical H4 case must never prevent operational layers from loading.
+if (typeof window.createH4 === 'function') {
+    try {
+        h4 = window.createH4({map, onChange: updateLegends});
+    } catch (error) {
+        console.warn('H4 case unavailable:', error.message);
+    }
+}
+
 const dashboardSections = [
     {
         id: 'hazards',
@@ -8447,6 +8459,7 @@ const dashboardSections = [
         id: 'wildfire-burn-scar',
         title: 'Wildfire / Burn Scar Context',
         layers: [
+            ...(h4 ? [h4.entry] : []),
             {id: 'wfigs-current', label: WFIGS_CURRENT_LAYER_NAME, description: 'Current/maintained wildfire footprints; incidents can fall off as they close or become stale.', layer: wfigsCurrentLayerGroup, kind: 'vector', keywords: 'NIFC WFIGS wildfire fire perimeter burn scar post-fire debris flow current active near-real-time maintained fall-off'},
             {id: 'wfigs-ytd', label: WFIGS_YTD_LAYER_NAME, description: `All mapped ${WFIGS_CURRENT_YEAR} wildfire footprints; no Current-service fall-off.`, layer: wfigsYTDLayerGroup, kind: 'vector', keywords: `NIFC WFIGS wildfire fire perimeter burn scar post-fire debris flow recent historical year to date YTD ${WFIGS_CURRENT_YEAR} no fall-off`},
             {id: 'wfigs-history', label: WFIGS_HISTORY_LAYER_NAME, description: 'Toggle any combination of the rolling five completed calendar years for regional burn-scar analysis.', layer: wfigsHistoryLayerGroup, kind: 'vector', keywords: 'NIFC WFIGS historical wildfire perimeter archive previous five years multiyear multi-year toggle buttons seasonal activity trend trends weekly cumulative 2021 2022 2023 2024 2025'}
@@ -9154,6 +9167,7 @@ function renderDashboardSidebar() {
             } else {
                 (sectionConfig.layers || []).forEach(entry => {
                     body.append(renderLayerRow(entry));
+                    if (entry.id === 'h4-fire') h4.mount(body);
                     // Keep the multi-year historical toggle buttons visually attached to the
                     // historical layer row so forecasters can overlay any combination
                     // of the rolling five completed fire years.
