@@ -2,6 +2,8 @@
 
 **What is operational.** Dashboard Utilities → Map Reference Overlays → **River Forecast Center (RFC) Boundaries** is the reference-layer change ([PR 41](https://github.com/andreworrison-cloud/wpc-hydro-dashboard/pull/41)). [Compare basemaps](rfc-overlay-review.jpg) or inspect the [live browser check](rfc-live-verification.json). The research below does not create dashboard layers, scores, alarms, or scheduled jobs.
 
+**Dec 18 geographic prototype:** [Open the H9 watershed explorer](geographic-prototype/H9-Watershed-Explorer.html) (download and open locally) · [Map preview](geographic-prototype/watershed-preview.png) · [Next-hour response check](geographic-prototype/rank-preview.png) · [Research methods and coverage](geographic-prototype/README.md). Six regions, 79 watersheds, 26 retrospective shifts; separate ground and rainfall components. No operational score.
+
 **Dec 18 extension:** [Independent Blue Ridge and west-central Florida test](upstream/README.md) · [Duration-matched forecast surplus](surplus-windows/README.md) · [Independent Bond Fire rainfall-reference check](postfire-inventory/README.md). Preserve separate ingredients and signed surplus; geographic ranking and postfire references require more verification.
 
 **Dec 18 research:** [Testing four new metros, the Kansas City rainfall sequence and South Fork basin references](transfer/README.md). [Regional comparison](transfer/transfer.png) · [Rain and hydrographs](transfer/kansas-city.png). Retrospective stream responses only.
