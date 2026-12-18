@@ -2,6 +2,8 @@
 
 **What is operational.** Dashboard Utilities → Map Reference Overlays → **River Forecast Center (RFC) Boundaries** is the reference-layer change ([PR 41](https://github.com/andreworrison-cloud/wpc-hydro-dashboard/pull/41)). [Compare basemaps](rfc-overlay-review.jpg) or inspect the [live browser check](rfc-live-verification.json). The research below does not create dashboard layers, scores, alarms, or scheduled jobs.
 
+**Dec 18 independent event research:** [2024 flood-case and scale validation](h9-independent/README.md) · [Six rainfall maps](h9-independent/independent-rain.png) · [White Marsh case hydrographs](h9-independent/white-marsh-preview.png). Four documented flood periods plus two calendar comparisons; approved 30/60-minute stream responses, public impact and warning linkage, no new operational weights.
+
 **Dec 18 multiscale research:** [Small catchments, HUC12 framework and interaction validation](h9-interactions/README.md) · [Geographic preview](h9-interactions/multiscale-preview.png) · [Rank comparison](h9-interactions/interaction-preview.png). 95 monitored drainages, 540 HUC12s; 320 paired context units. The exploratory combined model does not transfer consistently; keep separate ingredients.
 
 **Dec 18 geographic prototype:** [Open the H9 watershed explorer](geographic-prototype/H9-Watershed-Explorer.html) (download and open locally) · [Map preview](geographic-prototype/watershed-preview.png) · [Next-hour response check](geographic-prototype/rank-preview.png) · [Research methods and coverage](geographic-prototype/README.md). Six regions, 79 watersheds, 26 retrospective shifts; separate ground and rainfall components. No operational score.
