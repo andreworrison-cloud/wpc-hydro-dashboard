@@ -2,6 +2,8 @@
 
 **What is operational.** Dashboard Utilities → Map Reference Overlays → **River Forecast Center (RFC) Boundaries** is the reference-layer change ([PR 41](https://github.com/andreworrison-cloud/wpc-hydro-dashboard/pull/41)). [Compare basemaps](rfc-overlay-review.jpg) or inspect the [live browser check](rfc-live-verification.json). The research below does not create dashboard layers, scores, alarms, or scheduled jobs.
 
+**Dec 18 two-part research desk:** [Interactive landscape and rainfall viewer](h9-desk-v2/H9-Landscape-Rainfall-Desk.html) (download HTML) · [Case map comparison](h9-desk-v2/desk-preview.jpg) · [Methods and new forecast/gauge verification](h9-desk-v2/README.md). 114 monitored drainages, 37 frozen shifts, synchronized ground and rainfall maps; 110 HRRR windows, late FFG review only.
+
 **Dec 18 forward-year geographic transfer:** [2026 new-region verification](h9-forward/README.md) · [Case maps](h9-forward/independent-rain.jpg) · [Zion gauge hydrograph](h9-forward/zion-hydrograph.jpg). Four flood periods, one calendar comparison, 19 new basins; approved-only ranking unavailable. Provisional sensitivity supports keeping rainfall durations separate; direct gauge rainfall comparisons retained.
 
 **Dec 18 independent event research:** [2024 flood-case and scale validation](h9-independent/README.md) · [Six rainfall maps](h9-independent/independent-rain.png) · [White Marsh case hydrographs](h9-independent/white-marsh-preview.png). Four documented flood periods plus two calendar comparisons; approved 30/60-minute stream responses, public impact and warning linkage, no new operational weights.
