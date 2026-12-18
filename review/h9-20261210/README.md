@@ -2,6 +2,8 @@
 
 **What is operational.** Dashboard Utilities → Map Reference Overlays → **River Forecast Center (RFC) Boundaries** is the reference-layer change ([PR 41](https://github.com/andreworrison-cloud/wpc-hydro-dashboard/pull/41)). [Compare basemaps](rfc-overlay-review.jpg) or inspect the [live browser check](rfc-live-verification.json). The research below does not create dashboard layers, scores, alarms, or scheduled jobs.
 
+**Dec 18 extension:** [Independent Blue Ridge and west-central Florida test](upstream/README.md) · [Duration-matched forecast surplus](surplus-windows/README.md) · [Independent Bond Fire rainfall-reference check](postfire-inventory/README.md). Preserve separate ingredients and signed surplus; geographic ranking and postfire references require more verification.
+
 **Dec 18 research:** [Testing four new metros, the Kansas City rainfall sequence and South Fork basin references](transfer/README.md). [Regional comparison](transfer/transfer.png) · [Rain and hydrographs](transfer/kansas-city.png). Retrospective stream responses only.
 
 **National research update • Dec 17 ET:** [Six major flash floods, seven rain opportunities and the independent postfire checks](national/README.md). [Rain maps](national/six-events.png) · [Sampled river rises](national/river-rise.png) · [Completed gauge timing test](national/gauge/README.md). The original South Fork area discrepancy is examined in the [Dec 18 audit](transfer/METHODS.md#postfire-identity-check).
