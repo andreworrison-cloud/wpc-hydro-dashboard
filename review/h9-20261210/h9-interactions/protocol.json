@@ -1,0 +1,13 @@
+{
+  "version": "h9-interaction-v0.1",
+  "target": "log1p(nonnegative approved USGS next-hour discharge rise per square mile)",
+  "decision_clocks": "five-minute slots +5 to +300 minutes after historical shift start; archive last-modified proxy, no actual receipt",
+  "common_support": "15/30/60/180-minute radar plus prior 6h Pass 2 available, soil, imperviousness, slope, target; >=3 comparable basins",
+  "models": ["raw15", "raw30", "rain_only", "rain_prior", "rain_prior_ground", "rain_prior_ground_interactions"],
+  "transforms": "log1p radar depths and prior, soil and impervious /100, log1p slope; interactions of log1p 15/60-minute rainfall with soil, impervious and log1p slope",
+  "training": "center each predictor and target within each slot; shift-balanced slot weights and site weights; training-only weighted feature scaling, fixed ridge penalty 0.15; no tuning",
+  "folds": "leave whole region out and purge training shift starts within 72h of any held-out evaluation shift; second strict chronological sensitivity trains only earlier shifts from other regions with >72h gap",
+  "evaluation": "all valid common slots >=3, nonconstant positive outcome; compare only shared nonconstant model predictions; rank correlations median within shift then median across shifts; largest observed basin unique top, ties separate; no confidence interval from repeated slots",
+  "small_cohort": "0.5–<5 mi² geometry check against known drainage area; overlap small-to-small <=1%; larger nested basins separate; use frozen large-basin models only, no refit on small basins; preserve source and coverage",
+  "status": "exploratory archival research, no skill claim or warning thresholds"
+}

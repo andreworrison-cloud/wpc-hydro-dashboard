@@ -1,0 +1,48 @@
+name: H9 1-hour gauge timing research
+on:
+  push:
+    branches: [research/h9-forecast-surplus-20261210]
+    paths: [review/h9-20261210/receipt-trial/gauge-timing/hour/20261218-h9-usgs-01.json]
+permissions:
+  contents: read
+concurrency:
+  group: h9-gauge-hour-20261218-01
+  cancel-in-progress: false
+jobs:
+  timing:
+    if: github.run_attempt == '1' && github.event.created == false && github.event.before == '4d0ba7c1b8624f73f919187f770b5a17ae5419c8'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    defaults:
+      run:
+        working-directory: review/h9-20261210/receipt-trial/gauge-timing
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            review/h9-20261210/receipt-trial/gauge-timing
+            review/h9-20261210/receipt-trial/evidence
+      - name: Check one-time marker and reader
+        run: |
+          /usr/bin/python3 -c 'import json; assert json.load(open("hour/20261218-h9-usgs-01.json")) == {"mode":"usgs-only","cycles":13,"limit_seconds":600}'
+          if ! /usr/bin/python3 -c 'from osgeo import ogr'; then
+            sudo apt-get -qq update
+            sudo apt-get install -y --no-install-recommends python3-gdal
+          fi
+          /usr/bin/python3 -c 'import probe; assert len(probe.source.DOMAINS)==2'
+      - name: Record 13 actual USGS pairs across 60 minutes
+        run: |
+          mkdir "$RUNNER_TEMP/h9-hour"
+          /usr/bin/python3 -u probe.py --cycles 13 --out "$RUNNER_TEMP/h9-hour/probe.jsonl"
+      - name: Compare actual clocks and preserve evidence
+        run: |
+          /usr/bin/python3 score_probe.py "$RUNNER_TEMP/h9-hour/probe.jsonl" "$RUNNER_TEMP/h9-hour/scored"
+          /usr/bin/python3 hour/report.py "$RUNNER_TEMP/h9-hour" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: h9-usgs-hour-${{ github.run_id }}
+          path: ${{ runner.temp }}/h9-hour/
+          retention-days: 21
+          if-no-files-found: error
