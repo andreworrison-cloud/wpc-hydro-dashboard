@@ -2,6 +2,8 @@
 
 **What is operational.** Dashboard Utilities → Map Reference Overlays → **River Forecast Center (RFC) Boundaries** is the reference-layer change ([PR 41](https://github.com/andreworrison-cloud/wpc-hydro-dashboard/pull/41)). [Compare basemaps](rfc-overlay-review.jpg) or inspect the [live browser check](rfc-live-verification.json). The research below does not create dashboard layers, scores, alarms, or scheduled jobs.
 
+**National research update • Dec 17 ET:** [Six major flash floods, seven rain opportunities and the independent postfire checks](national/README.md). [Rain maps](national/six-events.png) · [Sampled river rises](national/river-rise.png) · [Completed gauge timing test](national/gauge/README.md). The South Fork rainfall-reference comparison is held for an area discrepancy.
+
 **Atlanta replay completed:** [Read the case and open the desk replay](atlanta/README.md). Antecedent data, two pre-impact forecast cycles, time-stamped MRMS rainfall and FLASH, two USGS gauges and NWS warnings are paired with ten verified report locations. The display keeps H9 visible for negative forecast surplus.
 
 **St. Louis matched-basin replay completed:** [Compare the hydrographs, H9 fields and cue workload](st-louis-matched/README.md). Two upstream drainages matched on size and rain had a fivefold difference in peak response. Across the metro, the one-hour rainfall memory roughly doubled the geographic workload relative to the latest radar field; every sampled impact location was already warned.
