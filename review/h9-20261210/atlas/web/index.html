@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>H9 • Hydrologic Susceptibility Atlas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="42" height="42" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 2C18 10 6 19 6 27a16 15 0 0 0 32 0C38 19 26 10 22 2Z"/><path d="M22 11C19 16 11 21 11 28a11 10 0 0 0 22 0C33 21 25 16 22 11Z"/><path d="M22 20C19 23 16 26 16 29a6 5 0 0 0 12 0C28 26 25 23 22 20Z"/></svg>
+ <div><div class="kicker">H9 &nbsp; / &nbsp; EXPERIMENTAL</div><h1>Hydrologic Susceptibility Atlas</h1></div></div>
+ <nav aria-label="View"><button id="nation" aria-pressed="true">U.S. overview</button><button id="search" aria-pressed="false">Forecast cases</button><button id="basin" aria-pressed="false">Basin replay</button></nav>
+ <button class="link" id="about">Data &amp; methods</button>
+</header>
+<main>
+<div id="problem" role="alert" hidden></div>
+<section id="toolbar">
+ <div><div class="kicker" id="eyebrow">FROZEN ANALYSIS</div><h2 id="title">Antecedent moisture</h2></div>
+ <div id="nselect" class="options">
+   <label>Map field<select id="field"><option value="rsm">Shallow relative soil moisture</option><option value="day">Shallow change · 24 h</option><option value="week">Deep change · 7 days</option><option value="cross">Wetness × 24 h change</option></select></label>
+   <label>Region<select id="region"><option value="">Contiguous U.S.</option><option value="nw">Pacific Northwest</option><option value="sw">Southwest</option><option value="pl">Central Plains</option><option value="oh">Ohio Valley</option><option value="se">Southeast</option><option value="ne">Northeast</option></select></label>
+ </div>
+ <div id="pselect" class="options" hidden>
+   <label>Forecast area · UTC<select id="example"></select></label>
+   <label>Map field<select id="pfield"><option value="rsm">Shallow relative soil moisture</option><option value="day">Shallow change · 24 h</option><option value="week">Deep change · 7 days</option><option value="cross">Wetness × 24 h change</option></select></label>
+ </div>
+ <div id="bselect" class="options" hidden>
+   <label>Metro<select id="metro"><option value="stl">St. Louis, MO</option><option value="clt">Charlotte, NC</option></select></label>
+   <label>Shift start · UTC<select id="shift"></select></label>
+   <label>Map field<select id="mode"><option value="sat">Soil saturation</option><option value="imp">Impervious cover</option><option value="slope">Mean slope</option><option value="dual">Soil × built cover</option><option value="h1">Observed rain · 1 h</option><option value="h3">Observed rain · 3 h</option><option value="q15">Observed rain · 15 min</option><option value="qpf">HRRR QPF · 6 h</option><option value="signed">Forecast − FFG · 6 h</option><option value="peak" disabled>Verified peak rise</option></select></label>
+ </div>
+</section>
+<div class="workspace">
+ <article class="mapcard">
+  <div class="mapbar"><span id="date">17 Dec 2026 &nbsp;·&nbsp; 00:00 UTC</span><span class="archive" id="flag">Snapshot · not live</span>
+   <div class="end"><label class="check"><input id="county" type="checkbox"> Counties</label><button class="link" id="save">Save PNG</button></div>
+  </div>
+  <div class="frame" id="frame">
+   <canvas id="map" role="img" aria-label="Map of model soil conditions. Click to inspect a point or switch to basin replay."></canvas>
+   <div class="tools"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="home" aria-label="Reset extent" title="Reset extent"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12"/></svg></button></div>
+   <span id="hint">Preparing the map…</span><div id="hover" hidden></div>
+  </div>
+  <div class="legend" id="legend"></div>
+  <div class="timeline" hidden id="timeline">
+    <div class="row"><strong id="clock"></strong><span id="available"></span></div>
+    <div class="slider"><button id="prev" aria-label="Previous five minutes">−5</button><input type="range" min="0" max="359" step="1" value="235" id="at" aria-label="Minute of archived replay"><button id="next" aria-label="Next five minutes">+5</button></div>
+  </div>
+ </article>
+ <aside id="inspect" aria-live="polite"></aside>
+</div>
+<section class="review" id="review" hidden></section>
+<footer><span id="src"></span><span>Research only &nbsp;·&nbsp; No alerts or flood probabilities</span></footer>
+</main>
+<dialog id="methods"><button id="close" aria-label="Close" class="close">×</button><div class="kicker">H9 &nbsp; / &nbsp; FIELD NOTES</div><h2>How to read this atlas</h2><div id="notes"></div></dialog>
+<script src="atlas.js"></script>
+</body></html>
