@@ -1,0 +1,112 @@
+{
+  "version": "h9-landscape-profiles-v0.1",
+  "scope": "descriptive research screens; no inference of protection or calibrated hazard",
+  "profiles": {
+    "urban": {
+      "imperv_min_pct": 20
+    },
+    "rural_wet": {
+      "imperv_max_pct": 10,
+      "soil_min_pct": 80
+    },
+    "steep": {
+      "slope_min_pct": 5
+    },
+    "postfire": {
+      "moderate_high_min_pct": 25
+    }
+  },
+  "sensitivity": {
+    "urban_imperv_pct": [
+      15,
+      20,
+      25
+    ],
+    "rural_wet_soil_pct": [
+      75,
+      80,
+      85
+    ],
+    "rural_wet_imperv_pct_fixed": 10,
+    "steep_mean_slope_pct": [
+      3,
+      5,
+      7
+    ],
+    "postfire_moderate_high_pct": [
+      10,
+      25,
+      50
+    ]
+  },
+  "support_min_pct": 90,
+  "basin_area_mi2": [
+    0.5,
+    200
+  ],
+  "selection": "All monitoring locations inside fixed box with documented drainage area 0.5\u2013200 mi2, at least one in-window discharge measurement in either paired shift (presence only), complete NLDI geometry inside domain, geodesic area within 15% of metadata, no selection by response size. If sites exceed 18 per region, retain lexically first 18 IDs and record exclusions. Nested basins not independent.",
+  "cases": [
+    {
+      "id": "stl-20220726",
+      "region": "stl",
+      "start": "2022-07-26T06:00:00Z",
+      "end": "2022-07-26T12:00:00Z",
+      "box": [
+        -91.15,
+        38.35,
+        -89.9,
+        39.1
+      ],
+      "wfo": "LSX",
+      "role": "independent documented event",
+      "source": "https://www.weather.gov/lsx/July262022Flooding"
+    },
+    {
+      "id": "stl-20220719",
+      "region": "stl",
+      "start": "2022-07-19T06:00:00Z",
+      "end": "2022-07-19T12:00:00Z",
+      "box": [
+        -91.15,
+        38.35,
+        -89.9,
+        39.1
+      ],
+      "wfo": "LSX",
+      "role": "calendar comparison, outcome unknown"
+    },
+    {
+      "id": "ky-20220728",
+      "region": "ky",
+      "start": "2022-07-28T06:00:00Z",
+      "end": "2022-07-28T12:00:00Z",
+      "box": [
+        -84.0,
+        36.95,
+        -82.65,
+        37.85
+      ],
+      "wfo": "JKL",
+      "role": "independent documented event",
+      "source": "https://www.weather.gov/jkl/July2022Flooding"
+    },
+    {
+      "id": "ky-20220721",
+      "region": "ky",
+      "start": "2022-07-21T06:00:00Z",
+      "end": "2022-07-21T12:00:00Z",
+      "box": [
+        -84.0,
+        36.95,
+        -82.65,
+        37.85
+      ],
+      "wfo": "JKL",
+      "role": "calendar comparison, outcome unknown"
+    }
+  ],
+  "rain": "24 exact-ending MRMS RadarOnly 15m quarters; continuous wholly within shift, 90% common-support; Pass2 previous/current/following six hours separately; no missing-to-zero. Native 0.01-degree spatial support.",
+  "outcomes": "USGS approved nonnegative discharge, exclude all qualifiers except REVISED, duplicates ambiguous, exact 15/30/60-minute pairs with continuity; report peak independently within shift and following 6h. Original public report IDs retained, never outcome negatives on silence.",
+  "clock": "Freeze on actual UTC prior to retrieving new numerical inputs. Historical data only, no receipts. National NWM top saturation prior to shift when archived created before start; NLCD 2024 retrospective static and MERIT slope from static distribution.",
+  "frozen_utc": "2026-12-20T17:44:42.827536+00:00"
+}
