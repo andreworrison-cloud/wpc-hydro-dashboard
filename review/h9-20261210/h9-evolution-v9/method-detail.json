@@ -1,0 +1,8 @@
+{
+ "frozen_before_scoring": true,
+ "growth_extrapolation": "advect previous mean forward by two radar-quarter displacements; normalized Gaussian residual where mask_smoothed >=0.90; shift residual and latest rate to each future quarter center, 2*(1-exp(-hours_from_latest_mean_center))*residual, cap at 2*advected_rate+0.05 inch per quarter; lower limit zero",
+ "adaptive_weight": "previous 30-min pair uses four quarters ending 30 min before latest; consistency = max(0,1-hypot(delta_dx,delta_dy)/8), mean correlation = average pair correlations clipped [0,1]; local mismatch = min(1,abs(smoothed residual)/(0.02+abs(latest)+abs(advected older))); first-hour growth weight = .25+.50*mean_correlation*consistency*(1-local_mismatch), mismatch projected by current motion and averaged across four future quarter centers; boundary or missing previous pair caps at .25; strict dry_zero weight .25; no motion solution -> no growth, adaptive explicitly falls back to HRRR for separate availability counts only, not matched all-candidate scoring",
+ "forecast_spread": "abs(motion - HRRR) >= .25 inch for 1h, stratify later observed radar or Pass2 >=.5 and <=.05; min/max raw range not probability",
+ "quiet_definition": "both screened airport daily totals <.01 in; observed radar and Pass2 future basin mean <=.05 inches at both horizons, each >=99% support independently; certify quiet per basin and only if prior 2h radar <=.05 and >=99%; no report inference",
+ "support": "use all six candidate fields, verified radar or separately Pass2; 99% area threshold; for maps and independent quiet checks use separately available fields; no imputing"
+}

@@ -1,0 +1,89 @@
+{
+  "version": "v12",
+  "frozen_utc": "2026-12-21T18:03:54.521898Z",
+  "parent": "b5ac4d3b10cd2c37f8e0f8e3af757ae4c7027e6a",
+  "v11_sha256": "12ce30cc8c32155abd8e44a5b5ed918f19520ff4400bcb20d430f6b2e1450f70",
+  "cases": [
+    {
+      "id": "abq-20240630-00",
+      "region": "abq",
+      "source": "new",
+      "start": "2024-06-29T20:00:00Z",
+      "end": "2024-06-30T03:00:00Z",
+      "decision": "2024-06-30T00:00:00Z",
+      "init": "2024-06-29T22:00:00Z",
+      "box": [
+        -107.35,
+        34.55,
+        -105.55,
+        36.05
+      ],
+      "wfo": "ABQ",
+      "event_source": "https://www.weather.gov/abq/northamericanmonsoon-abqmaps",
+      "mode": "urban arroyo monsoon",
+      "role": "documented event"
+    },
+    {
+      "id": "abq-20240623-00",
+      "region": "abq",
+      "source": "new",
+      "start": "2024-06-22T20:00:00Z",
+      "end": "2024-06-23T03:00:00Z",
+      "decision": "2024-06-23T00:00:00Z",
+      "init": "2024-06-22T22:00:00Z",
+      "box": [
+        -107.35,
+        34.55,
+        -105.55,
+        36.05
+      ],
+      "wfo": "ABQ",
+      "event_source": "https://www.weather.gov/abq/northamericanmonsoon-abqmaps",
+      "mode": "urban arroyo monsoon",
+      "role": "calendar comparison; not presumed dry"
+    },
+    {
+      "id": "tus-20240726-00",
+      "region": "tus",
+      "source": "new",
+      "start": "2024-07-25T20:00:00Z",
+      "end": "2024-07-26T03:00:00Z",
+      "decision": "2024-07-26T00:00:00Z",
+      "init": "2024-07-25T22:00:00Z",
+      "box": [
+        -112.0,
+        31.45,
+        -110.0,
+        33.15
+      ],
+      "wfo": "TWC",
+      "event_source": "https://www.weather.gov/twc/2024MonthlyClimateReports",
+      "mode": "urban desert monsoon",
+      "role": "documented event"
+    },
+    {
+      "id": "tus-20240719-00",
+      "region": "tus",
+      "source": "new",
+      "start": "2024-07-18T20:00:00Z",
+      "end": "2024-07-19T03:00:00Z",
+      "decision": "2024-07-19T00:00:00Z",
+      "init": "2024-07-18T22:00:00Z",
+      "box": [
+        -112.0,
+        31.45,
+        -110.0,
+        33.15
+      ],
+      "wfo": "TWC",
+      "event_source": "https://www.weather.gov/twc/2024MonthlyClimateReports",
+      "mode": "urban desert monsoon",
+      "role": "calendar comparison; not presumed dry"
+    }
+  ],
+  "geometry": "Frozen v11 inventory method: discharge presence only, 0.5\u2013250 sq mi, lexical first 18 per region; contained polygon and area \u00b115%. No geography expansion after retrieval.",
+  "rain": "Retain v11 1/3h rainfall methods and \u226599% common basin support. For extension use last 8 consecutive clock-qualified radar quarter-hour fields ending at latest available valid time (\u226430 min stale). At each pixel: count quarters \u22650.10 in, longest consecutive run, latest consecutive run, max burst 15/30/60m, total 2h, recent-minus-earlier 60m, recent motion-corrected difference, neighborhood recurrence; missing stays missing. Threshold is exploratory, not hazard threshold.",
+  "candidate": "Predeclared anchored motion (A): weight = 0.5*(count of >=0.1 in quarters/8) if latest two quarters both >=0.1 in, otherwise 0. A = weight*stationary + (1-weight)*radar motion each future quarter. Anchored blend = 0.5*A first hour + 0.5*HRRR first hour + HRRR remainder. No tuning or selecting on verification. Compare stationary, radar motion, HRRR, fixed blend and both new variants on common \u226599% support. Report equal-case MAE/bias, wet>=0.5 in misses, dry<=0.05 in false heavy, all opportunities and gaps; v11 reused as development, two new regions transfer. No independent skill inference.",
+  "gauge": "USGS approved exact 15-min discharge chain, rain interval totals if exact validated cadence, later data only. Independent gauge sources prioritized. Preserve provisional separately. No original receipt inferred.",
+  "source_policy": "FFG original archive/decision clock qualification as v11; LightningCast original historical numerical source audit only; no replay labeled original. No live runs or deployment. Static slope, NLCD separately, not fused probability."
+}

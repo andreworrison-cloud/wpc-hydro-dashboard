@@ -1,0 +1,85 @@
+{
+  "schema": "h9-metwatch-research-context-v0.1",
+  "purpose": "Join aligned, separately sourced meteorological threat and susceptibility features. No calibrated score or alert. Never recycle later outcomes as predictors.",
+  "join_key": [
+    "basin_geometry_version",
+    "site",
+    "decision_utc",
+    "forecast_duration_hours"
+  ],
+  "clock_contract": [
+    "valid/start/end UTC",
+    "original producer issue or archive creation UTC",
+    "local first receipt UTC (null unless measured)",
+    "retrieval UTC",
+    "coverage on stated footprint",
+    "source identity and hash",
+    "status; unavailable is null, not zero"
+  ],
+  "case_example": {
+    "mode": "retrospective archive; not a live receipt",
+    "basin_geometry_version": "v12 frozen inventory + geometry.json",
+    "case": "tus-20240726-00",
+    "site": "USGS-09484000",
+    "name": "SABINO CREEK NEAR TUCSON, AZ",
+    "decision_utc": "2024-07-26T00:00:00Z",
+    "forecast_duration_hours": 3,
+    "actual_first_receipt_utc": null,
+    "susceptibility_context": {
+      "terrain_slope_pct": 11.91651998904099,
+      "impervious_pct": 0.06259657829003118,
+      "impervious_status": "retrospective static",
+      "nwm_top_saturation_pct": 65.17707527357136,
+      "nwm_coverage_pct": 100.0,
+      "nwm_valid_utc": "2024-07-25T18:00:00Z",
+      "nwm_archive_creation_utc": "2024-07-25T18:45:58.624Z",
+      "verified_burn_severity": null
+    },
+    "meteorological_threat": {
+      "rain_in": {
+        "stationary": 0.003060416182231163,
+        "motion": 0.008918236850391675,
+        "hrrr": 0.20584422196998609,
+        "blend": 0.19986468833016285,
+        "anchored": 0.008918237148866737,
+        "anchored_blend": 0.19986468833016285
+      },
+      "rain_coverage_pct": {
+        "stationary": 100.0,
+        "motion": 100.0,
+        "hrrr": 100.0,
+        "blend": 100.0,
+        "anchored": 100.0,
+        "anchored_blend": 100.0
+      },
+      "radar_valid_utc": "2024-07-25T23:45:00Z",
+      "radar_archive_utc": "2024-07-25T23:49:26Z",
+      "hrrr_archive_utc": "2024-07-25T23:01:57Z",
+      "wet_quarters": 0.009552560680568164,
+      "latest_wet_run": 0.0,
+      "peak15_in": 0.009578256256583428,
+      "peak30_in": 0.010921066120894137,
+      "peak60_in": 0.011372763685346806,
+      "pw_mm": 29.109895745268698,
+      "cape180_jkg": 448.9872598377063,
+      "mfc": null,
+      "abi_cooling_frac": 0.37653736991485337,
+      "glm_latest": 9.0,
+      "original_lightningcast": null,
+      "hri": null,
+      "erp": null,
+      "rapid_nowcaster": null,
+      "ffg_in": null,
+      "forecast_surplus_in": null
+    },
+    "verification_ref": {
+      "separate_table": "joined-basins.csv",
+      "key": [
+        "tus-20240726-00",
+        "USGS-09484000",
+        "3"
+      ]
+    }
+  },
+  "future_policy": "HRI/ERP/Rapid Nowcaster input records may be joined only after source/valid/receipt clocks, footprint and duration are independently validated. Preserve susceptibility context without positive surplus or positive meteorological screen."
+}
